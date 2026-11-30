@@ -441,101 +441,115 @@ export const getHashtagPosts = async (req, res, next) => {
     }
 };
 
-// ---------------------------- SAVE POST --------------------------- 
+// ---------------------------- SAVE POST ---------------------------
 // POST req: api/posts/:postId/save
 // PROTECTED
 
 export const savePost = async (req, res, next) => {
-
     try {
-
-        // fetch post id from params
         const { postId } = req.params;
 
-        // check id
         if (!mongoose.Types.ObjectId.isValid(postId)) {
-            return res.status(404).json({ message: 'Post Id is not valid' });
+            return next(new HttpError("Post Id is not valid", 404));
         }
 
-        // check if post exists
-        const post = await Post.findById(postId);
-
-        if (!post) {
-
-            return res.status(404).json({ message: "Post does not exist", postId })
+        const postExists = await Post.exists({ _id: postId });
+        if (!postExists) {
+            return next(new HttpError("Post not found", 404));
         }
 
-        // save post
-        // addToSet adds the post to the savedPosts array only if it doesnt already exists 
-        await User.findByIdAndUpdate(req.user.id, { $addToSet: { savedPosts: postId } }, { new: true })
+        const updatedUser = await User.findOneAndUpdate(
+            { _id: req.user.id, savedPosts: { $ne: postId } },
+            { $addToSet: { savedPosts: postId } },
+            { new: true }
+        );
 
+        let updatedPost;
+        if (updatedUser) {
+            updatedPost = await Post.findByIdAndUpdate(
+                postId,
+                { $inc: { savesCount: 1 } },
+                { new: true }
+            );
+        } else {
+            updatedPost = await Post.findById(postId);
+        }
 
-        return res.status(200).json({ message: "You saved post: ", postId })
+        const savesCount = updatedPost?.savesCount ?? 0;
 
+        const io = req.app.get("io");
+        if (io && updatedUser) {
+            io.to(`post:${postId}`).emit("post:saved", {
+                postId: postId.toString(),
+                userId: req.user.id.toString(),
+                savesCount,
+            });
+        }
 
+        return res.status(200).json({
+            message: "You saved post",
+            postId,
+            savesCount,
+        });
     } catch (error) {
-
         return next(new HttpError(error.message || "Could not save post", 500));
     }
+};
 
-}
-
-// ---------------------------- UNSAVE POST --------------------------- 
+// ---------------------------- UNSAVE POST ---------------------------
 // DELETE req: api/posts/:postId/unsave
 // PROTECTED
 
 export const unsavePost = async (req, res, next) => {
-
-
     try {
-
-        // fetch post id from params
         const { postId } = req.params;
 
-        // remake postId string from frontend to objectID
-        const postObjectId = new mongoose.Types.ObjectId(postId);
-
-        // check id
         if (!mongoose.Types.ObjectId.isValid(postId)) {
-            return res.status(404).json({ message: 'Post Id is not valid' });
+            return next(new HttpError("Post Id is not valid", 404));
         }
 
-        // check if post exists
-        const post = await Post.findById(postId);
-
-        if (!post) {
-
-            return res.status(404).json({ message: "Post does not exist", postId })
+        const postExists = await Post.exists({ _id: postId });
+        if (!postExists) {
+            return next(new HttpError("Post not found", 404));
         }
 
+        const updatedUser = await User.findOneAndUpdate(
+            { _id: req.user.id, savedPosts: postId },
+            { $pull: { savedPosts: postId } },
+            { new: true }
+        );
 
-        const user = await User.findById(req.user.id);
-
-        // check if post is saved be the req user
-        const alreadySavedPost = user.savedPosts.includes(postObjectId);
-
-        // if NOT saved 
-        if (!alreadySavedPost) {
-
+        if (!updatedUser) {
             return next(new HttpError("You havent saved this post.", 422));
-
         }
 
-        // unsave post
-        await User.findByIdAndUpdate(req.user.id, { $pull: { savedPosts: postId } }, { new: true })
+        const updatedPost =
+            (await Post.findOneAndUpdate(
+                { _id: postId, savesCount: { $gt: 0 } },
+                { $inc: { savesCount: -1 } },
+                { new: true }
+            )) || (await Post.findById(postId));
 
-        // show response
-        return res.status(200).json({ message: "Post removed from saved posts", postId })
+        const savesCount = updatedPost?.savesCount ?? 0;
 
+        const io = req.app.get("io");
+        if (io) {
+            io.to(`post:${postId}`).emit("post:unsaved", {
+                postId: postId.toString(),
+                userId: req.user.id.toString(),
+                savesCount,
+            });
+        }
 
+        return res.status(200).json({
+            message: "Post removed from saved posts",
+            postId,
+            savesCount,
+        });
     } catch (error) {
-
         return next(new HttpError(error.message || "Could not unsave post", 500));
-
     }
-
-}
-
+};
 
 
 

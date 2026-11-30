@@ -13,8 +13,6 @@
 
 - [ ] lägg till notis del för varje övning på workout model
 
-- [ ] lägg till att man ser hur många som sparat ett inlägg (samt notis när ett inlägg sparats och av vem??)
-
 - [ ] på mobil så aktiveras inte tangentbordet direkt när man kommer till söksidan... useRef och timeouts funkar inte!
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
@@ -100,6 +98,8 @@
 - [x] fixa så man ser total vikt man lyft under ett träningspass när passet är slutfört (som en popup) samt kunna dela passet
 - [x] Live-uppdateringar via Socket.io för inlägg, likes, kommentarer och svar (med realtidsräknare och notis-highlight)
 - [x] Radering av egna kommentarer och svar med diskret Delete-knapp och bekräftelsemodal
+- [x] lägg till att man ser hur många som sparat ett inlägg
+
 
 ### Apple store krav klara
 - [x] 1. Innehållsmoderering (Kopplat till din fulords- och gilla-fråga!):

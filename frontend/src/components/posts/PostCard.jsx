@@ -36,6 +36,14 @@ const calcCommentsTotal = (commentsArr) =>
         0
     );
 
+// Hämtar antal sparningar från fältet som backend använder
+const getInitialSavesCount = (postObj) =>
+    typeof postObj?.savesCount === "number"
+        ? postObj.savesCount
+        : Array.isArray(postObj?.savedBy)
+            ? postObj.savedBy.length
+            : 0;
+
 function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDeletePost, getSavedPosts, isDetailView }) {
     // Användar- och inläggs-ID normaliserade till strängar för säkra jämförelser
     const currentUserId = String(currentUser?.id || currentUser?._id || "");
@@ -53,6 +61,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
     const [isSaved, setIsSaved] = useState(
         currentUser?.savedPosts?.map(String).includes(postId) || false
     );
+    const [savesCount, setSavesCount] = useState(() => getInitialSavesCount(post));
     const [commentsCount, setCommentsCount] = useState(() =>
         calcCommentsTotal(post.comments)
     );
@@ -77,6 +86,12 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         setIsLiked(Boolean(currentUserId && post.likes.map(String).includes(currentUserId)));
     }, [post.likes, postId, currentUserId]);
 
+    // Synkar sparräknaren när inlägget uppdateras utifrån
+    useEffect(() => {
+        if (!postId) return;
+        setSavesCount(getInitialSavesCount(post));
+    }, [postId, post.savesCount, post.savedBy]);
+
     // Uppdaterar totalt antal kommentarer (inkl. svar) när post.comments ändras
     useEffect(() => {
         if (!postId || !Array.isArray(post.comments)) return;
@@ -88,7 +103,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         setIsSaved(currentUser?.savedPosts?.map(String).includes(postId) || false);
     }, [currentUser?.savedPosts, postId]);
 
-    // Lyssnar på realtidsuppdateringar (likes och kommentarer/svar) via Socket.IO för detta inlägg
+    // Lyssnar på realtidsuppdateringar (likes, sparningar och kommentarer/svar) via Socket.IO
     useEffect(() => {
         if (!postId) return;
         const socket = getSocket();
@@ -117,6 +132,28 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
             }
         };
 
+        const handleSaved = (payload) => {
+            if (String(payload?.postId) !== postId) return;
+
+            if (typeof payload.savesCount === "number") {
+                setSavesCount(payload.savesCount);
+            }
+            if (currentUserId && String(payload.userId) === currentUserId) {
+                setIsSaved(true);
+            }
+        };
+
+        const handleUnsaved = (payload) => {
+            if (String(payload?.postId) !== postId) return;
+
+            if (typeof payload.savesCount === "number") {
+                setSavesCount(payload.savesCount);
+            }
+            if (currentUserId && String(payload.userId) === currentUserId) {
+                setIsSaved(false);
+            }
+        };
+
         const handleCommentCreated = (payload) => {
             if (String(payload?.postId) !== postId) return;
             setCommentsCount((prev) => prev + 1);
@@ -140,6 +177,8 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
 
         socket.on("post:liked", handleLiked);
         socket.on("post:unliked", handleUnliked);
+        socket.on("post:saved", handleSaved);
+        socket.on("post:unsaved", handleUnsaved);
         socket.on("comment:created", handleCommentCreated);
         socket.on("comment:replied", handleCommentReplied);
         socket.on("comment:deleted", handleCommentDeleted);
@@ -150,6 +189,8 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
             socket.emit("leavePost", postId);
             socket.off("post:liked", handleLiked);
             socket.off("post:unliked", handleUnliked);
+            socket.off("post:saved", handleSaved);
+            socket.off("post:unsaved", handleUnsaved);
             socket.off("comment:created", handleCommentCreated);
             socket.off("comment:replied", handleCommentReplied);
             socket.off("comment:deleted", handleCommentDeleted);
@@ -213,17 +254,31 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         });
     };
 
-    // Hanterar spara-klick (kräver inloggning)
+    // Hanterar spara-klick (kräver inloggning) och uppdaterar sparräknaren
     const onSaveClick = () => {
-        requireAuth(() => {
-            handleSavePost(
-                isSaved,
-                setIsSaved,
-                post,
-                currentUser,
-                setCurrentUser,
-                getSavedPosts
-            );
+        requireAuth(async () => {
+            const prevCount = savesCount;
+            const nextSaved = !isSaved;
+            setSavesCount((prev) => Math.max(0, prev + (nextSaved ? 1 : -1)));
+
+            try {
+                const result = await handleSavePost(
+                    isSaved,
+                    setIsSaved,
+                    post,
+                    currentUser,
+                    setCurrentUser,
+                    getSavedPosts
+                );
+
+                if (typeof result?.savesCount === "number") {
+                    setSavesCount(result.savesCount);
+                } else if (typeof result?.post?.savesCount === "number") {
+                    setSavesCount(result.post.savesCount);
+                }
+            } catch {
+                setSavesCount(prevCount);
+            }
         });
     };
 
@@ -324,6 +379,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                     setLikesCount={setLikesCount}
                     isSaved={isSaved}
                     setIsSaved={setIsSaved}
+                    savesCount={savesCount}
                     commentsCount={commentsCount}
                     handlePostLikeToggle={onLikeClick}
                     handleSavePost={onSaveClick}

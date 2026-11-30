@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { FiHeart, FiMessageCircle, FiMusic, FiCalendar } from "react-icons/fi";
+import { FiHeart, FiMessageCircle, FiBookmark, FiMusic, FiCalendar } from "react-icons/fi";
 import { LuDumbbell } from "react-icons/lu";
 
 function PostGridItem({ post }) {
@@ -8,10 +8,17 @@ function PostGridItem({ post }) {
   const hasCalendar = post.calendarShare; // Kontrollerar om inlägget har en delad kalender
   const hasWorkoutShare = post.workoutShare; // Kontrollerar om inlägget har ett delat träningspass
   const likesCount = post.likes?.length || 0;
-  const commentsCount = post.comments?.reduce(
-    (total, comment) => total + 1 + (comment.replies?.length || 0),
-    0
-  ) || 0;
+  const savesCount =
+    typeof post.savesCount === "number"
+      ? post.savesCount
+      : Array.isArray(post.savedBy)
+        ? post.savedBy.length
+        : 0;
+  const commentsCount =
+    post.comments?.reduce(
+      (total, comment) => total + 1 + (comment.replies?.length || 0),
+      0
+    ) || 0;
 
   const displayCategory = post.subCategory || post.category || "General";
 
@@ -93,7 +100,7 @@ function PostGridItem({ post }) {
       )}
 
       {/* Overlay vid hover */}
-      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-4 text-white font-semibold text-xs z-10 backdrop-blur-[2px]">
+      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center gap-3.5 text-white font-semibold text-xs z-10 backdrop-blur-[2px]">
         <div className="flex items-center gap-1">
           <FiHeart className="fill-white" size={16} />
           <span>{likesCount}</span>
@@ -102,6 +109,12 @@ function PostGridItem({ post }) {
           <FiMessageCircle className="fill-white" size={16} />
           <span>{commentsCount}</span>
         </div>
+        {savesCount > 0 && (
+          <div className="flex items-center gap-1">
+            <FiBookmark className="fill-white" size={16} />
+            <span>{savesCount}</span>
+          </div>
+        )}
       </div>
     </Link>
   );

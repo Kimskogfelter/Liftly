@@ -9,6 +9,7 @@ const PostFooter = ({
     isLiked,
     likesCount,
     isSaved,
+    savesCount,
     commentsCount,
     handlePostLikeToggle,
     handleSavePost
@@ -44,9 +45,12 @@ const PostFooter = ({
                 <button
                     type="button"
                     onClick={handleSavePost}
-                    className="text-lg text-black hover:text-gray-600 cursor-pointer"
+                    className="flex items-center gap-1.5 text-lg text-black hover:text-gray-600 cursor-pointer"
                 >
                     {isSaved ? <FaBookmark size={18} /> : <FiBookmark size={18} />}
+                    {savesCount > 0 && (
+                        <span className="font-medium text-xs text-gray-700">{savesCount}</span>
+                    )}
                 </button>
             </div>
         </div>

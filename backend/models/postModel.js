@@ -62,6 +62,7 @@ const postSchema = new mongoose.Schema({
     spotifyUrl: { type: String, default: "" },
     comments: [{ type: Schema.Types.ObjectId, ref: "Comment" }],
     likes: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    savesCount: { type: Number, default: 0, min: 0 },
     hashtags: [{ type: String }],
     category: { 
         type: String, 
