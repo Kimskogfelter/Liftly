@@ -102,10 +102,10 @@ function CategoryPage({ currentUser }) {
     return (
         <section className="flex-1 md:px-6 max-w-4xl mx-auto pt-20 xl:pt-6 font-sans text-gray-800">
             {/* Header */}
-            <div className="w-full text-center mb-6 border-b border-zinc-200 pb-4">
+            <div className="w-full text-center mb-6 border-b border-zinc-200 pb-4 px-4">
                 <div className="flex items-center justify-center gap-1.5 mb-1">
-                    <FiFolder size2={20} className="text-black" />
-                    <h1 className="text-xl font-bold text-gray-900 tracking-wide">
+                    <FiFolder size={18} className="text-black shrink-0" />
+                    <h1 className="text-base sm:text-xl font-bold text-gray-900 tracking-wide leading-snug">
                         Category: <span className="text-zinc-500 font-normal">{getDisplayTitle()}</span>
                     </h1>
                 </div>
