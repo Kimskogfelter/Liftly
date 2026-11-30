@@ -109,12 +109,10 @@ function PostGridItem({ post }) {
           <FiMessageCircle className="fill-white" size={16} />
           <span>{commentsCount}</span>
         </div>
-        {savesCount > 0 && (
-          <div className="flex items-center gap-1">
-            <FiBookmark className="fill-white" size={16} />
-            <span>{savesCount}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-1">
+          <FiBookmark className="fill-white" size={16} />
+          <span>{savesCount}</span>
+        </div>
       </div>
     </Link>
   );
