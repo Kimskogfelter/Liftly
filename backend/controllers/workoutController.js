@@ -4,6 +4,14 @@ import { CalendarLog } from "../models/calendarModel.js";
 import { HttpError } from "../models/errorModel.js";
 import mongoose from "mongoose";
 
+// Säkerställer att namn och anteckning (note) på varje övning är rena, trimmade strängar
+const sanitizeExercises = (exercises = []) =>
+    exercises.map((ex) => ({
+        ...ex,
+        name: typeof ex?.name === "string" ? ex.name.trim() : "",
+        note: typeof ex?.note === "string" ? ex.note.trim() : "",
+    }));
+
 // ---------------------------- CREATE WORKOUT --------------------------- 
 // POST req: api/workouts/create
 // PROTECTED
@@ -20,7 +28,7 @@ export const createWorkout = async (req, res, next) => {
         const newWorkout = await Workout.create({
             createdBy: req.user.id,
             title,
-            exercises
+            exercises: sanitizeExercises(exercises)
         });
 
         return res.status(201).json({
@@ -169,7 +177,7 @@ export const updateWorkout = async (req, res, next) => {
         // update only updated fields
         const updateFields = {};
         if (title) updateFields.title = title;
-        if (exercises) updateFields.exercises = exercises;
+        if (exercises) updateFields.exercises = sanitizeExercises(exercises);
 
         const updatedWorkout = await Workout.findByIdAndUpdate(
             workoutId,

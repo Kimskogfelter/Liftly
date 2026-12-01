@@ -23,41 +23,49 @@ function EditWorkoutModal({ onClose, handleEditWorkout, workout, currentUser }) 
         setExercises(updated);
     };
 
-    // 2. Ändra reps eller kgs för ett enskilt set
+    // 2. Ändra övningens valfria notis
+    const handleExerciseNoteChange = (exIndex, value) => {
+        const updated = [...exercises];
+        updated[exIndex].note = value;
+        setExercises(updated);
+    };
+
+    // 3. Ändra reps eller kgs för ett enskilt set
     const handleSetChange = (exIndex, setIndex, field, value) => {
         const updated = [...exercises];
         updated[exIndex].sets[setIndex][field] = value;
         setExercises(updated);
     };
 
-    // 3. Lägg till nytt set i en övning
+    // 4. Lägg till nytt set i en övning
     const addSet = (exIndex) => {
         const updated = [...exercises];
         updated[exIndex].sets.push({ reps: 10, kgs: 0 });
         setExercises(updated);
     };
 
-    // 4. Ta bort ett set från en övning
+    // 5. Ta bort ett set från en övning
     const removeSet = (exIndex, setIndex) => {
         const updated = [...exercises];
         updated[exIndex].sets.splice(setIndex, 1);
         setExercises(updated);
     };
 
-    // 5. Lägg till en helt ny övning
+    // 6. Lägg till en helt ny övning
     const addExercise = () => {
-        setExercises([...exercises, { name: "", sets: [{ reps: 10, kgs: 0 }] }]);
+        setExercises([...exercises, { name: "", note: "", sets: [{ reps: 10, kgs: 0 }] }]);
     };
 
-    // 6. Ta bort en hel övning
+    // 7. Ta bort en hel övning
     const removeExercise = (exIndex) => {
         const updated = exercises.filter((_, index) => index !== exIndex);
         setExercises(updated);
     };
 
-    // 7. Sanera övningarna så reps och kgs blir rena siffror innan de skickas
+    // 8. Sanera övningarna så reps, kgs och note blir rena innan de skickas
     const sanitizedExercises = exercises.map((ex) => ({
         ...ex,
+        note: typeof ex.note === "string" ? ex.note.trim() : "",
         sets: ex.sets.map((s) => ({
             ...s,
             reps: Number(s.reps) || 0,
@@ -198,6 +206,18 @@ function EditWorkoutModal({ onClose, handleEditWorkout, workout, currentUser }) 
                                     >
                                         <FiPlus size={12} /> Add Set
                                     </button>
+
+                                    {/* Valfri notis för övningen */}
+                                    <div className="mt-2.5 pt-2.5 border-t border-zinc-200/60">
+                                        <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Note (optional)</span>
+                                        <input
+                                            type="text"
+                                            value={ex.note || ""}
+                                            placeholder="e.g. Per dumbbell"
+                                            onChange={(e) => handleExerciseNoteChange(exIndex, e.target.value)}
+                                            className="w-full text-xs bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 text-gray-800 placeholder-gray-400 outline-none focus:border-zinc-400"
+                                        />
+                                    </div>
                                 </div>
                             ))}
                         </div>

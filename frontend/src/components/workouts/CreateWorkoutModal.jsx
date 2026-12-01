@@ -8,7 +8,7 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
   const [title, setTitle] = useState("");
   const [exercises, setExercises] = useState([
-    { name: "", sets: 3, reps: "", kgs: "" }]);
+    { name: "", sets: 3, reps: "", kgs: "", note: "" }]);
 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -28,7 +28,7 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
   // Lägg till en ny tom övningsrad
   const addExerciseRow = () => {
-    setExercises([...exercises, { name: "", sets: 3, reps: 10, kgs: 0 }]);
+    setExercises([...exercises, { name: "", sets: 3, reps: 10, kgs: 0, note: "" }]);
   };
 
   // Ta bort en övningsrad
@@ -68,7 +68,8 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
       return {
         name: ex.name,
-        sets: setsArray
+        sets: setsArray,
+        note: (ex.note || "").trim()
       };
     });
 
@@ -187,6 +188,18 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
                       className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
                     />
                   </div>
+                </div>
+
+                {/* Valfri notis för övningen */}
+                <div>
+                  <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Note (optional)</span>
+                  <input
+                    type="text"
+                    value={exercise.note || ""}
+                    placeholder="e.g. Per dumbbell"
+                    onChange={(e) => handleExerciseChange(index, "note", e.target.value)}
+                    className="w-full text-xs bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 text-gray-800 placeholder-gray-400 outline-none focus:border-zinc-400"
+                  />
                 </div>
 
               </div>

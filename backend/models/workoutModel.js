@@ -7,7 +7,8 @@ const setSchema = new Schema({
 
 const exerciseSchema = new Schema({
     name: { type: String, required: true },
-    sets: [setSchema]
+    sets: [setSchema],
+    note: { type: String, default: "", trim: true }
 });
 
 const workoutSchema = new Schema({

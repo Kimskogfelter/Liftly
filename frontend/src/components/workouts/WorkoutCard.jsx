@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { LuDumbbell } from "react-icons/lu";
 import api from "../../api/axios";
 
 function WorkoutCard({ workout, currentUser, onExercisesChange }) {
@@ -18,6 +17,14 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
                 sIdx === setIndex ? { ...set, [field]: parsedValue } : set
             );
             return { ...exercise, sets: updatedSets };
+        });
+        updateExercisesState(updatedExercises);
+    };
+
+    const handleExerciseNoteChange = (exerciseIndex, value) => {
+        const updatedExercises = exercises.map((exercise, exIdx) => {
+            if (exIdx !== exerciseIndex) return exercise;
+            return { ...exercise, note: value };
         });
         updateExercisesState(updatedExercises);
     };
@@ -80,20 +87,28 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
             <div className="space-y-4">
                 {exercises.map((exercise, exIdx) => (
                     <div
-                        key={exIdx}
+                        key={exercise._id || exIdx}
                         className="bg-zinc-50/80 rounded-xl p-3.5 sm:p-4 border border-zinc-100"
                     >
-                        <div className="flex items-center gap-2 mb-3">
-                            <h3 className="font-bold text-sm text-zinc-900 mb-3">
+                        <div className="mb-3">
+                            <h3 className="font-bold text-sm text-zinc-900">
                                 {exercise.name}
                             </h3>
+                            <input
+                                type="text"
+                                value={exercise.note || ""}
+                                onChange={(e) => handleExerciseNoteChange(exIdx, e.target.value)}
+                                onBlur={() => autoSaveWorkout(exercises)}
+                                placeholder="Add note (e.g. per dumbbell)"
+                                className="mt-2 w-full bg-white/70 focus:bg-white text-[11px] text-zinc-600 placeholder-zinc-400 border border-zinc-200/80 focus:border-zinc-400 rounded-lg px-2.5 py-1.5 outline-none transition-colors"
+                            />
                         </div>
 
                         {/* Sets & Reps rader */}
                         <div className="space-y-2.5">
                             {exercise.sets.map((set, setIdx) => (
                                 <div
-                                    key={setIdx}
+                                    key={set._id || setIndex}
                                     className="flex items-center gap-1.5 sm:gap-3 text-xs w-full"
                                 >
                                     <span className="font-semibold text-zinc-400 w-10 sm:w-12 shrink-0 text-[11px] sm:text-xs">
