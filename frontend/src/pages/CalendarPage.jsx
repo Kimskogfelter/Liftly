@@ -169,7 +169,7 @@ const CalendarPage = () => {
             {/* Header */}
             <div className="w-full text-center mb-8 border-b border-zinc-200 pb-5">
                 <div className="flex items-center justify-center gap-3 mb-1.5">
-                    <div className="p-2 bg-black text-white rounded-lg shadow-xs shrink-0">
+                    <div className="p-2 bg-black text-white rounded-xl shadow-xs shrink-0">
                         <LuCalendar size={18} />
                     </div>
                     <h1 className="text-xl font-bold text-gray-900 tracking-wide">

@@ -137,7 +137,7 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
             className="w-full flex items-center justify-between p-3.5 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-white rounded-lg shadow-xs text-gray-700 group-hover:scale-105 transition-transform">
+              <div className="p-2 bg-white rounded-xl shadow-xs text-gray-700 group-hover:scale-105 transition-transform">
                 <FiTrash2 size={16} />
               </div>
               <div>
@@ -148,6 +148,7 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
               </div>
             </div>
           </button>
+
           {/* Log out */}
           <button
             type="button"
@@ -155,7 +156,7 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
             className="w-full flex items-center justify-between p-3.5 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-left cursor-pointer group"
           >
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-white rounded-lg shadow-xs text-gray-700 group-hover:scale-105 transition-transform">
+              <div className="p-2 bg-white rounded-xl shadow-xs text-gray-700 group-hover:scale-105 transition-transform">
                 <FiLogOut size={16} />
               </div>
               <div>

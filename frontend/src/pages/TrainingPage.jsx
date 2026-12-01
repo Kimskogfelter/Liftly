@@ -47,7 +47,7 @@ function TrainingPage({ currentUser }) {
                         className="bg-white rounded-lg p-4 sm:p-5 border border-gray-100 shadow-sm hover:border-zinc-300 transition-all cursor-pointer flex items-center justify-between group"
                     >
                         <div className="flex items-center gap-3.5 flex-1 min-w-0 pr-2">
-                            <div className="p-2.5 bg-black text-white rounded-xl shrink-0 shadow-xs">
+                            <div className="p-2 bg-black text-white rounded-xl shrink-0 shadow-xs">
                                 {item.icon}
                             </div>
                             <div className="flex-1 min-w-0">

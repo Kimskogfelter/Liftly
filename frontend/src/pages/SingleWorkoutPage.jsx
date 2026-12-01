@@ -154,8 +154,8 @@ function SingleWorkoutPage({ currentUser }) {
                     {/* Centrerat sidhuvud anpassat efter Strength / Cardio */}
                     <div className="w-full max-w-lg text-center pb-5 mb-6 border-b border-gray-100">
                         <div className="inline-flex items-center justify-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
-                                {isCardio ? <LuTimer size={16} /> : <LuDumbbell size={16} />}
+                            <div className="p-2 bg-black text-white rounded-xl shadow-xs shrink-0">
+                                {isCardio ? <LuTimer size={18} /> : <LuDumbbell size={18} />}
                             </div>
                             <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight">
                                 {workout.title}
