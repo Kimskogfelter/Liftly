@@ -11,8 +11,6 @@
 
 - [ ] kom ihåg mig bock på logga in sidan
 
-- [ ] lägg till notis del för varje övning på workout model
-
 - [ ] på mobil så aktiveras inte tangentbordet direkt när man kommer till söksidan... useRef och timeouts funkar inte!
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
@@ -99,6 +97,8 @@
 - [x] Live-uppdateringar via Socket.io för inlägg, likes, kommentarer och svar (med realtidsräknare och notis-highlight)
 - [x] Radering av egna kommentarer och svar med diskret Delete-knapp och bekräftelsemodal
 - [x] lägg till att man ser hur många som sparat ett inlägg
+- [x] lägg till notis del för varje övning på workout model
+- [x] lägg till timer högst upp man kan starta för varje vilo tillfälle under aktivt träningspass
 
 
 ### Apple store krav klara

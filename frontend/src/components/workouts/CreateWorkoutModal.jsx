@@ -5,19 +5,19 @@ import { LuDumbbell } from "react-icons/lu";
 import { IoClose } from "react-icons/io5";
 
 function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
-
   const [title, setTitle] = useState("");
+  const [workoutType, setWorkoutType] = useState("strength"); // "strength" | "cardio"
   const [exercises, setExercises] = useState([
-    { name: "", sets: 3, reps: "", kgs: "", note: "" }]);
+    { name: "", sets: 3, reps: "", kgs: "", distance: "", minutes: "", note: "" }
+  ]);
 
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Hantera ändringar i en specifik övning
   const handleExerciseChange = (index, field, value) => {
     const updatedExercises = [...exercises];
 
-    if (field === "sets" || field === "reps" || field === "kgs") {
+    if (["sets", "reps", "kgs", "distance", "minutes"].includes(field)) {
       updatedExercises[index][field] = value === "" ? "" : Number(value);
     } else {
       updatedExercises[index][field] = value;
@@ -26,12 +26,13 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
     setExercises(updatedExercises);
   };
 
-  // Lägg till en ny tom övningsrad
   const addExerciseRow = () => {
-    setExercises([...exercises, { name: "", sets: 3, reps: 10, kgs: 0, note: "" }]);
+    setExercises([
+      ...exercises,
+      { name: "", sets: 3, reps: 10, kgs: 0, distance: "", minutes: "", note: "" }
+    ]);
   };
 
-  // Ta bort en övningsrad
   const removeExerciseRow = (indexToRemove) => {
     if (exercises.length === 1) {
       setError("At least one exercise is required.");
@@ -41,13 +42,11 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
     setExercises(exercises.filter((_, index) => index !== indexToRemove));
   };
 
-  // Skapa passet via API
   const createWorkout = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
     setError("");
 
-    // Validera att alla övningar har namn
     const hasEmptyExercise = exercises.some((ex) => !ex.name.trim());
     if (hasEmptyExercise) {
       setError("Please fill in the name for all exercises.");
@@ -55,8 +54,20 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
       return;
     }
 
-    // OMVANDLA DATAN TILL BACKEND-FORMATET:
     const formattedExercises = exercises.map((ex) => {
+      if (workoutType === "cardio") {
+        return {
+          name: ex.name.trim(),
+          sets: [
+            {
+              distance: Number(ex.distance) || 0,
+              minutes: Number(ex.minutes) || 0
+            }
+          ],
+          note: (ex.note || "").trim()
+        };
+      }
+
       const numSets = Number(ex.sets) || 1;
       const numReps = Number(ex.reps) || 10;
       const numKgs = Number(ex.kgs) || 0;
@@ -67,14 +78,18 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
       }));
 
       return {
-        name: ex.name,
+        name: ex.name.trim(),
         sets: setsArray,
         note: (ex.note || "").trim()
       };
     });
 
     try {
-      const response = await api.post(`/workouts/create`, { title, exercises: formattedExercises });
+      const response = await api.post(`/workouts/create`, {
+        title,
+        type: workoutType,
+        exercises: formattedExercises
+      });
 
       if (onWorkoutCreated) {
         onWorkoutCreated(response.data.workout);
@@ -116,12 +131,45 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
         <form onSubmit={createWorkout} className="space-y-3.5 overflow-y-auto pr-1">
 
-          {/* ROUTINE TITLE (Full width now that Day is removed) */}
+          {/* ROUTINE TYPE */}
+          <div>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Workout Type</label>
+            <div className="grid grid-cols-2 gap-1.5 bg-zinc-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setWorkoutType("strength")}
+                className={`py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  workoutType === "strength"
+                    ? "bg-white text-gray-900 shadow-xs"
+                    : "text-zinc-500 hover:text-gray-800"
+                }`}
+              >
+                Strength
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkoutType("cardio")}
+                className={`py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                  workoutType === "cardio"
+                    ? "bg-white text-gray-900 shadow-xs"
+                    : "text-zinc-500 hover:text-gray-800"
+                }`}
+              >
+                Cardio
+              </button>
+            </div>
+          </div>
+
+          {/* ROUTINE TITLE */}
           <div>
             <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">Routine Title</label>
             <input
               type="text"
-              placeholder="e.g. Chest & Triceps Focus"
+              placeholder={
+                workoutType === "cardio"
+                  ? "e.g. Morning Run or Incline Walk"
+                  : "e.g. Chest & Triceps Focus"
+              }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -131,7 +179,9 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
           {/* EXERCISES LIST */}
           <div className="space-y-2.5 pt-1">
-            <label className="block text-[10px] font-bold text-gray-500 uppercase">Exercises</label>
+            <label className="block text-[10px] font-bold text-gray-500 uppercase">
+              {workoutType === "cardio" ? "Cardio Activities" : "Exercises"}
+            </label>
 
             {exercises.map((exercise, index) => (
               <div key={index} className="flex flex-col gap-2 p-3 bg-zinc-50 rounded-xl border border-zinc-200/60 relative group">
@@ -139,7 +189,11 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
                 <div className="flex items-center gap-2">
                   <input
                     type="text"
-                    placeholder="Exercise name (e.g. Bench Press)"
+                    placeholder={
+                      workoutType === "cardio"
+                        ? "Activity name (e.g. Treadmill incline)"
+                        : "Exercise name (e.g. Bench Press)"
+                    }
                     value={exercise.name}
                     onChange={(e) => handleExerciseChange(index, "name", e.target.value)}
                     className="flex-1 text-xs font-semibold text-gray-800 placeholder-gray-400 bg-white border border-zinc-200 rounded-lg px-2.5 py-2 outline-none focus:border-zinc-400"
@@ -157,46 +211,75 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Sets</span>
-                    <input
-                      type="number"
-                      value={exercise.sets}
-                      placeholder="3"
-                      onChange={(e) => handleExerciseChange(index, "sets", e.target.value)}
-                      className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
-                    />
+                {workoutType === "cardio" ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Distance (km)</span>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={exercise.distance}
+                        placeholder="0"
+                        onChange={(e) => handleExerciseChange(index, "distance", e.target.value)}
+                        className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Time (min)</span>
+                      <input
+                        type="number"
+                        value={exercise.minutes}
+                        placeholder="0"
+                        onChange={(e) => handleExerciseChange(index, "minutes", e.target.value)}
+                        className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Reps</span>
-                    <input
-                      type="number"
-                      value={exercise.reps}
-                      placeholder="10"
-                      onChange={(e) => handleExerciseChange(index, "reps", e.target.value)}
-                      className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
-                    />
+                ) : (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Sets</span>
+                      <input
+                        type="number"
+                        value={exercise.sets}
+                        placeholder="3"
+                        onChange={(e) => handleExerciseChange(index, "sets", e.target.value)}
+                        className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Reps</span>
+                      <input
+                        type="number"
+                        value={exercise.reps}
+                        placeholder="10"
+                        onChange={(e) => handleExerciseChange(index, "reps", e.target.value)}
+                        className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Kg</span>
+                      <input
+                        type="number"
+                        value={exercise.kgs}
+                        placeholder="0"
+                        onChange={(e) => handleExerciseChange(index, "kgs", e.target.value)}
+                        className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Kg</span>
-                    <input
-                      type="number"
-                      value={exercise.kgs}
-                      placeholder="0"
-                      onChange={(e) => handleExerciseChange(index, "kgs", e.target.value)}
-                      className="w-full text-xs text-center bg-white border border-zinc-200 rounded-md py-1.5 text-gray-800 font-medium outline-none focus:border-zinc-400"
-                    />
-                  </div>
-                </div>
+                )}
 
-                {/* Valfri notis för övningen */}
                 <div>
                   <span className="text-[9px] font-semibold text-zinc-400 block mb-0.5">Note (optional)</span>
                   <input
                     type="text"
                     value={exercise.note || ""}
-                    placeholder="e.g. Per dumbbell"
+                    placeholder={
+                      workoutType === "cardio"
+                        ? "e.g. Incline 12%, speed 4"
+                        : "e.g. Per dumbbell"
+                    }
                     onChange={(e) => handleExerciseChange(index, "note", e.target.value)}
                     className="w-full text-xs bg-white border border-zinc-200 rounded-md px-2.5 py-1.5 text-gray-800 placeholder-gray-400 outline-none focus:border-zinc-400"
                   />
@@ -211,7 +294,7 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
               className="w-full py-2.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer mt-2"
             >
               <FiPlus size={14} />
-              <span>Add Exercise</span>
+              <span>{workoutType === "cardio" ? "Add Activity" : "Add Exercise"}</span>
             </button>
           </div>
 

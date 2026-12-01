@@ -4,6 +4,9 @@ import { CalendarLog } from "../models/calendarModel.js";
 import { HttpError } from "../models/errorModel.js";
 import mongoose from "mongoose";
 
+// Tillåtna pass-typer så att bara giltiga värden sparas i databasen
+const ALLOWED_WORKOUT_TYPES = ["strength", "cardio"];
+
 // Säkerställer att namn och anteckning (note) på varje övning är rena, trimmade strängar
 const sanitizeExercises = (exercises = []) =>
     exercises.map((ex) => ({
@@ -12,22 +15,27 @@ const sanitizeExercises = (exercises = []) =>
         note: typeof ex?.note === "string" ? ex.note.trim() : "",
     }));
 
+// Rensar pass-typen: faller tillbaka till "strength" om värdet saknas eller är ogiltigt
+const sanitizeWorkoutType = (type) =>
+    ALLOWED_WORKOUT_TYPES.includes(type) ? type : "strength";
+
 // ---------------------------- CREATE WORKOUT --------------------------- 
 // POST req: api/workouts/create
 // PROTECTED
 export const createWorkout = async (req, res, next) => {
     try {
-        const { title, exercises } = req.body;
+        const { title, exercises, type } = req.body;
 
         // Validation: Check if required fields exist
-        if ( !title || !exercises || exercises.length === 0) {
+        if (!title || !exercises || exercises.length === 0) {
             return next(new HttpError("Please provide a title and at least one exercise.", 422));
         }
 
-        // Create the workout document
+        // Skapar passet med sanerad typ och övningar
         const newWorkout = await Workout.create({
             createdBy: req.user.id,
             title,
+            type: sanitizeWorkoutType(type),
             exercises: sanitizeExercises(exercises)
         });
 
@@ -45,7 +53,8 @@ export const createWorkout = async (req, res, next) => {
 export const finishWorkout = async (req, res, next) => {
     try {
         const userId = req.user.id;
-        const { workoutId, date } = req.body;
+        // Tar emot valfri duration (i sekunder) från passets passtimer
+        const { workoutId, date, duration } = req.body;
 
         if (!workoutId || !date) {
             return res.status(400).json({ message: "Workout ID and date are required." });
@@ -55,6 +64,12 @@ export const finishWorkout = async (req, res, next) => {
         if (!workoutDoc) {
             return res.status(404).json({ message: "Workout not found." });
         }
+
+        // Säkerställer att duration är ett giltigt icke-negativt heltal innan det sparas
+        const parsedDuration =
+            typeof duration === "number" && Number.isFinite(duration) && duration >= 0
+                ? Math.round(duration)
+                : undefined;
 
         // 1. Leta efter en befintlig oavslutad post som matchar både datum och specifikt pass-ID
         let calendarEntry = await CalendarLog.findOne({ 
@@ -70,19 +85,23 @@ export const finishWorkout = async (req, res, next) => {
         }
 
         if (calendarEntry) {
-            // Uppdatera den hittade posten till avklarad
+            // Uppdatera den hittade posten till avklarad och spara duration om den skickats med
             calendarEntry.workout = workoutId;
             calendarEntry.title = workoutDoc.title;
             calendarEntry.completed = true;
+            if (parsedDuration !== undefined) {
+                calendarEntry.duration = parsedDuration;
+            }
             await calendarEntry.save();
         } else {
-            // Om ingen ledig post fanns, skapa en ny
+            // Skapa en ny kalenderpost med duration om den skickats med
             calendarEntry = await CalendarLog.create({
                 user: userId,
                 date,
                 title: workoutDoc.title,
                 workout: workoutId,
-                completed: true
+                completed: true,
+                ...(parsedDuration !== undefined ? { duration: parsedDuration } : {})
             });
         }
 
@@ -157,7 +176,7 @@ export const getWorkout = async (req, res, next) => {
 export const updateWorkout = async (req, res, next) => {
     try {
         const { workoutId } = req.params;
-        const { title, exercises } = req.body;
+        const { title, exercises, type } = req.body;
 
         if (!mongoose.Types.ObjectId.isValid(workoutId)) {
             return next(new HttpError("Invalid workout ID", 400));
@@ -174,9 +193,10 @@ export const updateWorkout = async (req, res, next) => {
             return next(new HttpError("You are not authorized to update this workout", 403));
         }
 
-        // update only updated fields
+        // Uppdaterar bara fält som faktiskt skickats med i requesten
         const updateFields = {};
         if (title) updateFields.title = title;
+        if (type !== undefined) updateFields.type = sanitizeWorkoutType(type);
         if (exercises) updateFields.exercises = sanitizeExercises(exercises);
 
         const updatedWorkout = await Workout.findByIdAndUpdate(

@@ -1,8 +1,104 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { FiPlay, FiPause, FiRotateCcw } from "react-icons/fi";
 import api from "../../api/axios";
 
-function WorkoutCard({ workout, currentUser, onExercisesChange }) {
-    const [exercises, setExercises] = useState(workout?.exercises || []);
+const REST_PRESETS = [
+    { label: "1m", seconds: 60 },
+    { label: "1.5m", seconds: 90 },
+    { label: "2m", seconds: 120 },
+    { label: "3m", seconds: 180 },
+    { label: "5m", seconds: 300 },
+];
+
+const formatDuration = (totalSeconds = 0) => {
+    const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const hours = Math.floor(safeSec / 3600);
+    const minutes = Math.floor((safeSec % 3600) / 60);
+    const seconds = safeSec % 60;
+
+    if (hours > 0) {
+        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+};
+
+const normalizeExercisesForView = (workout) => {
+    const list = workout?.exercises || [];
+    if (workout?.type !== "cardio") return list;
+
+    return list.map((ex) => ({
+        ...ex,
+        sets:
+            Array.isArray(ex.sets) && ex.sets.length > 0
+                ? ex.sets
+                : [{ distance: 0, minutes: 0 }],
+    }));
+};
+
+function WorkoutCard({
+    workout,
+    currentUser,
+    onExercisesChange,
+    sessionSeconds = 0,
+    isSessionPaused = false,
+    onToggleSessionPause,
+    onResetSessionTimer,
+}) {
+    const workoutType = workout?.type === "cardio" ? "cardio" : "strength";
+    const isCardio = workoutType === "cardio";
+
+    const [exercises, setExercises] = useState(() => normalizeExercisesForView(workout));
+
+    // Vilotimer-state (nedräkning i sekunder för styrkepass)
+    const [restSecondsLeft, setRestSecondsLeft] = useState(0);
+    const [selectedRestPreset, setSelectedRestPreset] = useState(60);
+    const [isRestRunning, setIsRestRunning] = useState(false);
+
+    useEffect(() => {
+        setExercises(normalizeExercisesForView(workout));
+    }, [workout]);
+
+    // Ticka ner vilotimern varje sekund när den är aktiv
+    useEffect(() => {
+        if (!isRestRunning || restSecondsLeft <= 0) {
+            if (restSecondsLeft <= 0 && isRestRunning) {
+                setIsRestRunning(false);
+            }
+            return;
+        }
+
+        const interval = setInterval(() => {
+            setRestSecondsLeft((prev) => {
+                if (prev <= 1) {
+                    setIsRestRunning(false);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [isRestRunning, restSecondsLeft]);
+
+    const startRestTimer = (seconds = selectedRestPreset) => {
+        const cleanSec = Math.max(5, Number(seconds) || 60);
+        setSelectedRestPreset(cleanSec);
+        setRestSecondsLeft(cleanSec);
+        setIsRestRunning(true);
+    };
+
+    const adjustRestTimer = (deltaSeconds) => {
+        setRestSecondsLeft((prev) => {
+            const next = Math.max(0, prev + deltaSeconds);
+            if (next === 0) setIsRestRunning(false);
+            return next;
+        });
+    };
+
+    const clearRestTimer = () => {
+        setIsRestRunning(false);
+        setRestSecondsLeft(0);
+    };
 
     const updateExercisesState = (updatedExercises) => {
         setExercises(updatedExercises);
@@ -13,7 +109,7 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
         const parsedValue = value === "" ? "" : Number(value);
         const updatedExercises = exercises.map((exercise, exIdx) => {
             if (exIdx !== exerciseIndex) return exercise;
-            const updatedSets = exercise.sets.map((set, sIdx) =>
+            const updatedSets = (exercise.sets || []).map((set, sIdx) =>
                 sIdx === setIndex ? { ...set, [field]: parsedValue } : set
             );
             return { ...exercise, sets: updatedSets };
@@ -42,7 +138,7 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
     const toggleSetComplete = (exerciseIndex, setIndex) => {
         const updatedExercises = exercises.map((exercise, exIdx) => {
             if (exIdx !== exerciseIndex) return exercise;
-            const updatedSets = exercise.sets.map((set, sIdx) =>
+            const updatedSets = (exercise.sets || []).map((set, sIdx) =>
                 sIdx === setIndex ? { ...set, completed: !set.completed } : set
             );
             return { ...exercise, sets: updatedSets };
@@ -59,31 +155,166 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
         return sum + (Number(s.kgs) || 0) * (Number(s.reps) || 0);
     }, 0);
 
+    const liveDistance = allSets.reduce((sum, s) => {
+        if (!s.completed) return sum;
+        return sum + (Number(s.distance) || 0);
+    }, 0);
+
     return (
         <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-100 max-w-lg mx-auto shadow-xs w-full">
-            {/* Subtil progress-bar & live-stats i toppen av kortet */}
-            <div className="mb-5 pb-4 border-b border-zinc-100">
-                <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-semibold text-zinc-500">
-                        {completedSetsCount} of {allSets.length} sets done
-                    </span>
-                    <span className="font-bold text-zinc-900">
-                        {liveVolume.toLocaleString()} kg lifted
-                    </span>
-                </div>
-                <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                    <div
-                        className="h-full bg-black transition-all duration-300 rounded-full"
-                        style={{
-                            width: allSets.length
-                                ? `${(completedSetsCount / allSets.length) * 100}%`
-                                : "0%",
-                        }}
-                    />
-                </div>
-            </div>
+            {/* Toppdel: anpassad för Cardio vs Strength */}
+            {isCardio ? (
+                <div className="mb-5 pb-4 border-b border-zinc-100">
+                    <div className="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200/70 rounded-xl p-3.5">
+                        <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                                Cardio Session Timer
+                            </p>
+                            <p className="text-2xl font-bold text-zinc-900 tabular-nums mt-0.5">
+                                {formatDuration(sessionSeconds)}
+                            </p>
+                        </div>
 
-            {/* Lista med övningar */}
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={onToggleSessionPause}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                                {isSessionPaused ? <FiPlay size={13} /> : <FiPause size={13} />}
+                                <span>{isSessionPaused ? "Resume" : "Pause"}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onResetSessionTimer}
+                                className="p-2 rounded-lg bg-white hover:bg-zinc-100 text-zinc-600 border border-zinc-200 transition-colors cursor-pointer"
+                                title="Reset timer"
+                            >
+                                <FiRotateCcw size={13} />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs mt-3 mb-2">
+                        <span className="font-semibold text-zinc-500">
+                            {completedSetsCount} of {allSets.length}{" "}
+                            {allSets.length === 1 ? "activity" : "activities"} done
+                        </span>
+                        <span className="font-bold text-zinc-900">
+                            {liveDistance > 0 ? `${liveDistance} km logged` : "Time-based session"}
+                        </span>
+                    </div>
+                    <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-black transition-all duration-300 rounded-full"
+                            style={{
+                                width: allSets.length
+                                    ? `${(completedSetsCount / allSets.length) * 100}%`
+                                    : "0%",
+                            }}
+                        />
+                    </div>
+                </div>
+            ) : (
+                <>
+                    {/* Vilotimer högst upp på styrkepass */}
+                    <div className="mb-4 bg-zinc-50 border border-zinc-200/70 rounded-xl p-3">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+                                    Rest Timer
+                                </span>
+                                <span
+                                    className={`text-lg font-bold tabular-nums ${
+                                        restSecondsLeft > 0 ? "text-zinc-900" : "text-zinc-500"
+                                    }`}
+                                >
+                                    {formatDuration(restSecondsLeft)}
+                                </span>
+                            </div>
+
+                            <div className="flex items-center gap-1 flex-wrap">
+                                {REST_PRESETS.map((preset) => (
+                                    <button
+                                        key={preset.seconds}
+                                        type="button"
+                                        onClick={() => startRestTimer(preset.seconds)}
+                                        className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                                            selectedRestPreset === preset.seconds && restSecondsLeft > 0
+                                                ? "bg-zinc-900 text-white"
+                                                : "bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200"
+                                        }`}
+                                    >
+                                        {preset.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-zinc-200/60">
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    onClick={() => adjustRestTimer(-15)}
+                                    className="px-2 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-600 border border-zinc-200 text-[11px] font-semibold cursor-pointer"
+                                >
+                                    -15s
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => adjustRestTimer(15)}
+                                    className="px-2 py-1 rounded-md bg-white hover:bg-zinc-100 text-zinc-600 border border-zinc-200 text-[11px] font-semibold cursor-pointer"
+                                >
+                                    +15s
+                                </button>
+                            </div>
+
+                            {restSecondsLeft > 0 && (
+                                <div className="flex items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsRestRunning((prev) => !prev)}
+                                        className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-semibold cursor-pointer"
+                                    >
+                                        {isRestRunning ? "Pause" : "Resume"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={clearRestTimer}
+                                        className="px-2 py-1 rounded-md bg-zinc-200/70 hover:bg-zinc-300/70 text-zinc-700 text-[11px] font-semibold cursor-pointer"
+                                    >
+                                        Clear
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Progress-bar & live-stats för styrkepass */}
+                    <div className="mb-5 pb-4 border-b border-zinc-100">
+                        <div className="flex items-center justify-between text-xs mb-2">
+                            <span className="font-semibold text-zinc-500">
+                                {completedSetsCount} of {allSets.length} sets done
+                            </span>
+                            <span className="font-bold text-zinc-900">
+                                {liveVolume.toLocaleString()} kg lifted
+                            </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-black transition-all duration-300 rounded-full"
+                                style={{
+                                    width: allSets.length
+                                        ? `${(completedSetsCount / allSets.length) * 100}%`
+                                        : "0%",
+                                }}
+                            />
+                        </div>
+                    </div>
+                </>
+            )}
+
+            {/* Lista med övningar / cardio-aktiviteter */}
             <div className="space-y-4">
                 {exercises.map((exercise, exIdx) => (
                     <div
@@ -99,61 +330,77 @@ function WorkoutCard({ workout, currentUser, onExercisesChange }) {
                                 value={exercise.note || ""}
                                 onChange={(e) => handleExerciseNoteChange(exIdx, e.target.value)}
                                 onBlur={() => autoSaveWorkout(exercises)}
-                                placeholder="Add note (e.g. per dumbbell)"
+                                placeholder={
+                                    isCardio
+                                        ? "Add note (e.g. incline 12%, speed 4)"
+                                        : "Add note (e.g. per dumbbell)"
+                                }
                                 className="mt-2 w-full bg-white/70 focus:bg-white text-[11px] text-zinc-600 placeholder-zinc-400 border border-zinc-200/80 focus:border-zinc-400 rounded-lg px-2.5 py-1.5 outline-none transition-colors"
                             />
                         </div>
 
-                        {/* Sets & Reps rader */}
+                        {/* Samma rad-design för båda: (km + min) för cardio, (kg + reps) för strength */}
                         <div className="space-y-2.5">
-                            {exercise.sets.map((set, setIdx) => (
+                            {(exercise.sets || []).map((set, setIdx) => (
                                 <div
-                                    key={set._id || setIndex}
+                                    key={set._id || setIdx}
                                     className="flex items-center gap-1.5 sm:gap-3 text-xs w-full"
                                 >
                                     <span className="font-semibold text-zinc-400 w-10 sm:w-12 shrink-0 text-[11px] sm:text-xs">
-                                        Set {setIdx + 1}
+                                        {isCardio ? "Goal" : `Set ${setIdx + 1}`}
                                     </span>
 
                                     <div className="flex items-center gap-1 flex-1 min-w-0">
                                         <input
                                             type="number"
-                                            value={set.kgs || ""}
+                                            step={isCardio ? "0.1" : "0.5"}
+                                            value={isCardio ? (set.distance || "") : (set.kgs || "")}
                                             onChange={(e) =>
-                                                handleSetChange(exIdx, setIdx, "kgs", e.target.value)
+                                                handleSetChange(
+                                                    exIdx,
+                                                    setIdx,
+                                                    isCardio ? "distance" : "kgs",
+                                                    e.target.value
+                                                )
                                             }
                                             onBlur={() => autoSaveWorkout(exercises)}
                                             placeholder="0"
                                             className="w-full min-w-9 max-w-14 p-1.5 bg-white border border-zinc-200 rounded-lg text-center font-medium text-xs focus:outline-none focus:border-zinc-400"
                                         />
                                         <span className="text-[10px] font-semibold text-zinc-400 shrink-0">
-                                            kg
+                                            {isCardio ? "km" : "kg"}
                                         </span>
                                     </div>
 
                                     <div className="flex items-center gap-1 flex-1 min-w-0">
                                         <input
                                             type="number"
-                                            value={set.reps || ""}
+                                            value={isCardio ? (set.minutes || "") : (set.reps || "")}
                                             onChange={(e) =>
-                                                handleSetChange(exIdx, setIdx, "reps", e.target.value)
+                                                handleSetChange(
+                                                    exIdx,
+                                                    setIdx,
+                                                    isCardio ? "minutes" : "reps",
+                                                    e.target.value
+                                                )
                                             }
                                             onBlur={() => autoSaveWorkout(exercises)}
                                             placeholder="0"
                                             className="w-full min-w-9 max-w-14 p-1.5 bg-white border border-zinc-200 rounded-lg text-center font-medium text-xs focus:outline-none focus:border-zinc-400"
                                         />
                                         <span className="text-[10px] font-semibold text-zinc-400 shrink-0">
-                                            reps
+                                            {isCardio ? "min" : "reps"}
                                         </span>
                                     </div>
 
                                     <button
                                         type="button"
                                         onClick={() => toggleSetComplete(exIdx, setIdx)}
-                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${set.completed
-                                            ? "bg-emerald-500 text-white shadow-xs"
-                                            : "bg-zinc-200 hover:bg-zinc-300 text-zinc-700"
-                                            }`}
+                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${
+                                            set.completed
+                                                ? "bg-emerald-500 text-white shadow-xs"
+                                                : "bg-zinc-200 hover:bg-zinc-300 text-zinc-700"
+                                        }`}
                                     >
                                         {set.completed ? "Done ✓" : "Check"}
                                     </button>

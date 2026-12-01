@@ -1,10 +1,22 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { IoClose } from "react-icons/io5";
-import { LuDumbbell } from "react-icons/lu";
+import { LuDumbbell, LuTimer } from "react-icons/lu";
 import api from "../api/axios";
 import WorkoutCard from "../components/workouts/WorkoutCard";
 import ShareWorkoutModal from "../components/workouts/ShareWorkoutModal";
+
+const formatDuration = (totalSeconds = 0) => {
+    const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const hours = Math.floor(safeSec / 3600);
+    const minutes = Math.floor((safeSec % 3600) / 60);
+    const seconds = safeSec % 60;
+
+    if (hours > 0) {
+        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+};
 
 function SingleWorkoutPage({ currentUser }) {
     const { workoutId } = useParams(); // get workout ID from URL parameters
@@ -15,7 +27,13 @@ function SingleWorkoutPage({ currentUser }) {
     const [isFinishing, setIsFinishing] = useState(false);
     const [showSummaryModal, setShowSummaryModal] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
+
+    // Passtimer i sekunder (tickar upp under aktivt pass)
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
+    const [isTimerPaused, setIsTimerPaused] = useState(false);
+
     const token = currentUser?.token;
+    const isCardio = workout?.type === "cardio";
 
     // Function to fetch workout details from backend
     const getWorkout = async () => {
@@ -24,6 +42,8 @@ function SingleWorkoutPage({ currentUser }) {
             const fetchedWorkout = response.data.workout || response.data;
             setWorkout(fetchedWorkout);
             setLiveExercises(fetchedWorkout?.exercises || []);
+            setElapsedSeconds(0);
+            setIsTimerPaused(false);
         } catch (err) {
             setError("Could not fetch workout details.");
         }
@@ -36,6 +56,17 @@ function SingleWorkoutPage({ currentUser }) {
         }
     }, [workoutId, token]);
 
+    // Ticka passtimer när passet är laddat och inte pausat eller i sammanfattningsvy
+    useEffect(() => {
+        if (!workout || isTimerPaused || showSummaryModal) return;
+
+        const interval = setInterval(() => {
+            setElapsedSeconds((prev) => prev + 1);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [workout, isTimerPaused, showSummaryModal]);
+
     // Räkna ut total vikt (kgs * reps) på slutförda set
     const completedVolume = liveExercises.reduce((total, exercise) => {
         const exerciseVolume = (exercise.sets || []).reduce((sum, set) => {
@@ -47,14 +78,40 @@ function SingleWorkoutPage({ currentUser }) {
         return total + exerciseVolume;
     }, 0);
 
+    // Räkna ut total distans (km) och målminuter på slutförda cardio-aktiviteter
+    const completedCardioDistance = liveExercises.reduce((total, exercise) => {
+        const exDist = (exercise.sets || []).reduce((sum, set) => {
+            if (!set.completed) return sum;
+            return sum + (Number(set.distance) || 0);
+        }, 0);
+        return total + exDist;
+    }, 0);
+
+    const plannedCardioMinutes = liveExercises.reduce((total, exercise) => {
+        const exMin = (exercise.sets || []).reduce((sum, set) => {
+            if (!set.completed) return sum;
+            return sum + (Number(set.minutes) || 0);
+        }, 0);
+        return total + exMin;
+    }, 0);
+
     const allSets = liveExercises.flatMap((exercise) => exercise.sets || []);
     const completedSetsCount = allSets.filter((set) => Boolean(set.completed)).length;
+    const completedActivitiesCount = liveExercises.filter(
+        (ex) => Boolean(ex.completed) || (ex.sets || []).some((s) => Boolean(s.completed))
+    ).length;
     const todayStr = new Date().toISOString().split("T")[0];
 
     const workoutSharePayload = {
         title: workout?.title || "",
+        type: workout?.type || "strength",
         date: todayStr,
-        totalVolume: completedVolume,
+        durationSeconds: elapsedSeconds,
+        durationFormatted: formatDuration(elapsedSeconds),
+        totalVolume: isCardio ? 0 : completedVolume,
+        totalDistance: isCardio ? completedCardioDistance : 0,
+        plannedMinutes: isCardio ? plannedCardioMinutes : 0,
+        completedActivitiesCount: isCardio ? completedActivitiesCount : 0,
         exercisesCount: liveExercises.length,
         completedSetsCount,
         totalSetsCount: allSets.length,
@@ -64,17 +121,20 @@ function SingleWorkoutPage({ currentUser }) {
     const handleFinishWorkout = async () => {
         setError("");
         setIsFinishing(true);
+        setIsTimerPaused(true);
+
         try {
-            // Call backend endpoint
             await api.post("/workouts/finish", {
                 workoutId,
-                date: todayStr
+                date: todayStr,
+                duration: elapsedSeconds,
             });
 
             setShowSummaryModal(true);
         } catch (err) {
             console.error("Error finishing workout:", err);
             setError("Could not save finished workout.");
+            setIsTimerPaused(false);
         } finally {
             setIsFinishing(false);
         }
@@ -91,19 +151,38 @@ function SingleWorkoutPage({ currentUser }) {
             {/* if workout exists execute below code */}
             {workout && (
                 <div className="mt-4 flex flex-col items-center">
-                    {/* Centrerat sidhuvud som på Training & Health */}
+                    {/* Centrerat sidhuvud anpassat efter Strength / Cardio */}
                     <div className="w-full max-w-lg text-center pb-5 mb-6 border-b border-gray-100">
                         <div className="inline-flex items-center justify-center gap-2.5">
                             <div className="w-8 h-8 rounded-lg bg-black text-white flex items-center justify-center shrink-0">
-                                <LuDumbbell size={16} />
+                                {isCardio ? <LuTimer size={16} /> : <LuDumbbell size={16} />}
                             </div>
                             <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 tracking-tight">
                                 {workout.title}
                             </h1>
                         </div>
                         <p className="text-xs text-zinc-500 mt-1.5">
-                            {liveExercises.length} {liveExercises.length === 1 ? "exercise" : "exercises"} · Check off each set as you go
+                            {isCardio
+                                ? `${liveExercises.length} ${liveExercises.length === 1 ? "activity" : "activities"} · Track your time & check off when done`
+                                : `${liveExercises.length} ${liveExercises.length === 1 ? "exercise" : "exercises"} · Check off each set as you go`}
                         </p>
+
+                        {/* Kompakt passtimer-pill för styrkepass */}
+                        {!isCardio && (
+                            <div className="inline-flex items-center gap-2 mt-3 px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
+                                <LuTimer size={13} className="text-zinc-500" />
+                                <span className="tabular-nums font-semibold">
+                                    {formatDuration(elapsedSeconds)}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsTimerPaused((prev) => !prev)}
+                                    className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 underline ml-1 cursor-pointer"
+                                >
+                                    {isTimerPaused ? "Resume" : "Pause"}
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="w-full max-w-lg">
@@ -111,6 +190,13 @@ function SingleWorkoutPage({ currentUser }) {
                             workout={workout}
                             currentUser={currentUser}
                             onExercisesChange={setLiveExercises}
+                            sessionSeconds={elapsedSeconds}
+                            isSessionPaused={isTimerPaused}
+                            onToggleSessionPause={() => setIsTimerPaused((prev) => !prev)}
+                            onResetSessionTimer={() => {
+                                setElapsedSeconds(0);
+                                setIsTimerPaused(false);
+                            }}
                         />
 
                         <button
@@ -156,29 +242,58 @@ function SingleWorkoutPage({ currentUser }) {
                             </button>
                         </div>
 
-                        <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-4 mb-3">
-                            <p className="text-[11px] font-semibold text-zinc-500">
-                                Total weight lifted
-                            </p>
-                            <div className="flex items-baseline gap-1.5 mt-1">
-                                <span className="text-3xl font-bold text-zinc-900 tracking-tight">
-                                    {completedVolume.toLocaleString()}
-                                </span>
-                                <span className="text-xs font-semibold text-zinc-500">kg</span>
+                        {isCardio ? (
+                            <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-4 mb-3">
+                                <p className="text-[11px] font-semibold text-zinc-500">
+                                    Total session time
+                                </p>
+                                <div className="flex items-baseline gap-2 mt-1">
+                                    <span className="text-3xl font-bold text-zinc-900 tabular-nums tracking-tight">
+                                        {formatDuration(elapsedSeconds)}
+                                    </span>
+                                    {plannedCardioMinutes > 0 && (
+                                        <span className="text-xs font-semibold text-zinc-400">
+                                            / {plannedCardioMinutes} min goal
+                                        </span>
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        ) : (
+                            <div className="bg-zinc-50 border border-zinc-200/80 rounded-xl p-4 mb-3">
+                                <p className="text-[11px] font-semibold text-zinc-500">
+                                    Total weight lifted
+                                </p>
+                                <div className="flex items-baseline gap-1.5 mt-1">
+                                    <span className="text-3xl font-bold text-zinc-900 tracking-tight">
+                                        {completedVolume.toLocaleString()}
+                                    </span>
+                                    <span className="text-xs font-semibold text-zinc-500">kg</span>
+                                </div>
+                                <p className="text-[11px] font-medium text-zinc-500 mt-1.5 tabular-nums">
+                                    Session time: <span className="font-semibold text-zinc-800">{formatDuration(elapsedSeconds)}</span>
+                                </p>
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-2 gap-2.5 mb-5">
                             <div className="bg-zinc-50/70 border border-zinc-200/60 rounded-xl px-3.5 py-2.5">
-                                <p className="text-[10px] font-semibold text-zinc-400">Exercises</p>
-                                <p className="text-sm font-bold text-zinc-800 mt-0.5">
-                                    {liveExercises.length}
+                                <p className="text-[10px] font-semibold text-zinc-400">
+                                    {isCardio ? "Distance logged" : "Exercises"}
+                                </p>
+                                <p className="text-sm font-bold text-zinc-800 mt-0.5 tabular-nums">
+                                    {isCardio
+                                        ? `${completedCardioDistance} km`
+                                        : liveExercises.length}
                                 </p>
                             </div>
                             <div className="bg-zinc-50/70 border border-zinc-200/60 rounded-xl px-3.5 py-2.5">
-                                <p className="text-[10px] font-semibold text-zinc-400">Completed sets</p>
-                                <p className="text-sm font-bold text-zinc-800 mt-0.5">
-                                    {completedSetsCount}/{allSets.length}
+                                <p className="text-[10px] font-semibold text-zinc-400">
+                                    {isCardio ? "Activities done" : "Completed sets"}
+                                </p>
+                                <p className="text-sm font-bold text-zinc-800 mt-0.5 tabular-nums">
+                                    {isCardio
+                                        ? `${completedActivitiesCount}/${liveExercises.length}`
+                                        : `${completedSetsCount}/${allSets.length}`}
                                 </p>
                             </div>
                         </div>
