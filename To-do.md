@@ -9,8 +9,6 @@
 
 - [ ] babe loggas ut från appen under tiden han är i appen på android versionen (senaste APK filen)
 
-- [ ] kom ihåg mig bock på logga in sidan
-
 - [ ] på mobil så aktiveras inte tangentbordet direkt när man kommer till söksidan... useRef och timeouts funkar inte!
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
@@ -18,6 +16,7 @@
 - [ ] uppdatera README.md med screenshots från de olika delarna på appen
 
 - [ ] TESTA Andriod studio, se till att live backend funkar mot android??!!
+
 
 - [ ] Checklista för att stoppa skräp användare:
     - [x] Rate limiter för registrering – Stoppar överdrivna försök från samma IP-adress.
@@ -99,6 +98,8 @@
 - [x] lägg till att man ser hur många som sparat ett inlägg
 - [x] lägg till notis del för varje övning på workout model
 - [x] lägg till timer högst upp man kan starta för varje vilo tillfälle under aktivt träningspass
+- [x] kom ihåg mig bock på logga in sidan
+
 
 
 ### Apple store krav klara
