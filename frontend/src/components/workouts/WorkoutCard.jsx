@@ -10,41 +10,6 @@ const REST_PRESETS = [
     { label: "5m", seconds: 300 },
 ];
 
-// Spelar en kort, behaglig signal när vilotimern är klar (utan extern ljudfil)
-const playRestCompleteSound = () => {
-    try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-
-        const ctx = new AudioCtx();
-        const now = ctx.currentTime;
-
-        [880, 1174.66].forEach((freq, idx) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const startAt = now + idx * 0.16;
-
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(freq, startAt);
-
-            gain.gain.setValueAtTime(0.14, startAt);
-            gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.14);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-
-            osc.start(startAt);
-            osc.stop(startAt + 0.15);
-
-            if (idx === 1) {
-                osc.onended = () => ctx.close();
-            }
-        });
-    } catch {
-        // Ignorera om webbläsaren blockerar ljud innan användarinteraktion
-    }
-};
-
 const formatDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
     const hours = Math.floor(safeSec / 3600);
@@ -92,6 +57,72 @@ function WorkoutCard({
 
     // Håller koll på om en aktiv nedräkning pågått så ljud + popup bara triggas när tiden går ut
     const wasRestRunningRef = useRef(false);
+    // Återanvändbar AudioContext som låses upp vid knapptryck för att funka vid automatisk nedräkning
+    const audioCtxRef = useRef(null);
+
+    const unlockAudioContext = async () => {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+
+            if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+                audioCtxRef.current = new AudioCtx();
+            }
+
+            const ctx = audioCtxRef.current;
+            if (ctx.state === "suspended") {
+                await ctx.resume();
+            }
+
+            const buffer = ctx.createBuffer(1, 1, 22050);
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(ctx.destination);
+            source.start(0);
+
+            return ctx;
+        } catch {
+            return null;
+        }
+    };
+
+    const playRestCompleteSound = async (ctx) => {
+        try {
+            const targetCtx = ctx || audioCtxRef.current;
+            if (!targetCtx || targetCtx.state === "closed") return;
+
+            if (targetCtx.state === "suspended") {
+                await targetCtx.resume();
+            }
+
+            const now = targetCtx.currentTime;
+            [880, 1174.66].forEach((freq, idx) => {
+                const osc = targetCtx.createOscillator();
+                const gain = targetCtx.createGain();
+                const startAt = now + idx * 0.16;
+
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(freq, startAt);
+
+                gain.gain.setValueAtTime(0.18, startAt);
+                gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16);
+
+                osc.connect(gain);
+                gain.connect(targetCtx.destination);
+
+                osc.start(startAt);
+                osc.stop(startAt + 0.17);
+            });
+        } catch {
+            // Ignorera om webbläsaren blockerar ljud
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            audioCtxRef.current?.close();
+        };
+    }, []);
 
     useEffect(() => {
         setExercises(normalizeExercisesForView(workout));
@@ -129,11 +160,12 @@ function WorkoutCard({
         if (wasRestRunningRef.current && restSecondsLeft === 0) {
             wasRestRunningRef.current = false;
             setIsRestComplete(true);
-            playRestCompleteSound();
+            void playRestCompleteSound(audioCtxRef.current);
         }
     }, [isRestRunning, restSecondsLeft]);
 
     const startRestTimer = (seconds = selectedRestPreset) => {
+        void unlockAudioContext();
         const cleanSec = Math.max(5, Number(seconds) || 60);
         setIsRestComplete(false);
         setSelectedRestPreset(cleanSec);
@@ -142,6 +174,7 @@ function WorkoutCard({
     };
 
     const adjustRestTimer = (deltaSeconds) => {
+        void unlockAudioContext();
         setIsRestComplete(false);
         setRestSecondsLeft((prev) => {
             const next = Math.max(0, prev + deltaSeconds);
