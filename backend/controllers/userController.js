@@ -36,20 +36,26 @@ export const registerUser = async (req, res, next) => {
 
     try {
 
-        // get input from frontend (innehåller nu även "website" för honeypot-fältet)
-        const { username, email, password, confirmPassword, gdprConsent, website } = req.body;
+        const { username, email, password, confirmPassword, gdprConsent, website, formOpenedAt } = req.body;
 
-        // --------- HONEYPOT BOT CHECK ----------
-        // Om det dolda fältet har fyllts i är det en bot!
-        if (website) {
-            console.warn(`[BOT BLOCKED] Skräp-registrering stoppad från IP: ${req.ip}`);
-            // Vi låtsas som att det gick bra så boten tror den lyckades, 
-            // men vi sparar ingenting i databasen.
+        // 1. Blockera om "website" saknas helt (undefined), inte är en sträng, eller är ifyllt
+        if (website === undefined || typeof website !== "string" || website.trim().length > 0) {
+            console.warn(`[BOT BLOCKED] Honeypot/API-registrering stoppad från IP: ${req.ip}`);
             return res.status(201).json({
-                message: "User registered successfully!"
+                message: "User registered successfully! Please check your email to verify your account."
             });
         }
-        // ---------------------------------------
+
+        // 2. Blockera om formOpenedAt saknas, är ogiltigt eller skickats in på under 2 sekunder
+        const openedAtMs = Number(formOpenedAt);
+        const elapsedMs = Date.now() - openedAtMs;
+        if (!formOpenedAt || Number.isNaN(openedAtMs) || elapsedMs < 2000 || elapsedMs > 24 * 60 * 60 * 1000) {
+            console.warn(`[BOT BLOCKED] Orealistisk formulärtid (${elapsedMs}ms) från IP: ${req.ip}`);
+            return res.status(201).json({
+                message: "User registered successfully! Please check your email to verify your account."
+            });
+        }
+        // -----------------------------------------
 
         // validate required fields
         if (!username || !email || !password || !confirmPassword) {
@@ -176,8 +182,13 @@ export const registerUser = async (req, res, next) => {
 
 // ---------------------------- VERIFY EMAIL --------------------------- 
 // needs to be done in order to log in with newly registered account
-// GET/POST req: api/users/verify-email/:token
+// POST req: api/users/verify-email/:token
 export const verifyEmail = async (req, res, next) => {
+    // Tillåt inte ren GET så e-postskannrar inte aktiverar konton automatiskt
+    if (req.method === "GET") {
+        return next(new HttpError("Method not allowed. Please verify via the app.", 405));
+    }
+
     const { token } = req.params;
 
     try {
@@ -381,11 +392,6 @@ export const getUsers = async (req, res, next) => {
         return res.status(200).json({ message: "Users found: ", getAllUsers })
 
     } catch (error) {
-        // Om något går fel när vi försöker hämta flera användare:
-        // 1. Vi tar det fel som fångas upp i 'catch' (det som kallas 'error')
-        // 2. Vi skapar ett nytt fel-objekt av typen HttpError med det här felmeddelandet
-        // 3. Vi skickar det nya fel-objektet vidare till Express med 'next()'
-        //    → Express vet då att något gick fel och kan skicka tillbaka ett HTTP-fel till klienten
         return next(new HttpError(error.message || "Could not fetch users", 500))
     }
 
@@ -1061,8 +1067,11 @@ export const forgotPassword = async (req, res, next) => {
         // 1. Hitta användaren i databasen
         const user = await User.findOne({ email: email.toLowerCase() });
 
+        // Skicka alltid samma generiska svar så att bottar/angripare inte kan se vilka mejladresser som finns i databasen
         if (!user) {
-            return next(new HttpError("No account found with that email address.", 404));
+            return res.status(200).json({
+                message: "If an account exists with that email address, a password reset link has been sent.",
+            });
         }
 
         // 2. Skapa en slumpmässig och unik reset-token
@@ -1095,12 +1104,12 @@ export const forgotPassword = async (req, res, next) => {
         });
 
         res.status(200).json({
-            message: "Password reset link sent! Please check your email inbox.",
+            message: "If an account exists with that email address, a password reset link has been sent.",
         });
 
 
     } catch (error) {
-        return next(new HttpError("Could not send reset email. Please try again later.", error));
+        return next(new HttpError("Could not send reset email. Please try again later.", 500));
     }
 }
 

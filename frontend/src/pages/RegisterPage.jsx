@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import api from '../api/axios';
 import { useNavigate, Link } from 'react-router-dom';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
@@ -20,6 +20,7 @@ function RegisterPage() {
   const [website, setWebsite] = useState(""); // state för honeypot-fältet (för att förhindra bot-registreringar)
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false); // State för laddning under registrering
+  const formOpenedAtRef = useRef(Date.now()); // Tidsstämpel när formuläret öppnades
   const navigate = useNavigate();
 
   // function to handle user registration
@@ -44,10 +45,17 @@ function RegisterPage() {
 
     try {
 
-      // send registration data to backend
-      const response = await api.post(`/users/register`, { username, email, password, confirmPassword, website, gdprConsent: { accepted: acceptedGDPR } });
-      // console.log("Registration successful:", response.data);
-      // redirect to login page after successful registration
+      // send registration data to backend (inklusive honeypot och öppningstid)
+      const response = await api.post(`/users/register`, {
+        username,
+        email,
+        password,
+        confirmPassword,
+        website,
+        formOpenedAt: formOpenedAtRef.current,
+        gdprConsent: { accepted: acceptedGDPR }
+      });
+
       if (response.status === 201) {
         navigate('/login');
       }
@@ -150,8 +158,12 @@ function RegisterPage() {
             {PASSWORD_REQUIREMENTS_TEXT}
           </p>
 
-          {/* --- DOLT HONEYPOT-FÄLT --- */}
-          <div style={{ display: 'none' }} aria-hidden="true">
+          {/* --- DOLT HONEYPOT-FÄLT (placerat utanför bild i stället för display:none) --- */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed left-[9999px] top-0 h-0 w-0 overflow-hidden opacity-0"
+          >
+            <label htmlFor="website">Website</label>
             <input
               type="text"
               id="website"

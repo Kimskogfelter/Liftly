@@ -32,7 +32,7 @@ export const userRouter = Router();
 
 // ---------------------------- AUTH & SESSION ---------------------------
 userRouter.post('/register', registerUserLimiter, registerUser);
-userRouter.get('/verify-email/:token', verifyEmail);
+userRouter.post('/verify-email/:token', verifyEmail); // POST i stället för GET så länkskannrar i mejlappar inte verifierar konton automatiskt
 userRouter.post('/login', loginUser);
 userRouter.post('/refresh', refreshToken);
 userRouter.post('/logout', logoutUser);

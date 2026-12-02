@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import api from "../api/axios";
 import logo from "../assets/images/liftly-logo.png";
@@ -7,30 +7,35 @@ function VerifyEmailPage() {
   const { token } = useParams();
   const navigate = useNavigate();
 
-  const [status, setStatus] = useState("verifying"); // 'verifying' | 'success' | 'error'
-  const [message, setMessage] = useState("Verifying your email address...");
+  const [status, setStatus] = useState("idle"); // 'idle' | 'verifying' | 'success' | 'error'
+  const [message, setMessage] = useState("Click below to confirm and verify your email address.");
 
-  useEffect(() => {
-    const verifyEmailToken = async () => {
-      try {
-        const res = await api.get(`/users/verify-email/${token}`);
-        setStatus("success");
-        setMessage(res.data.message || "Email verified successfully!");
+  const handleVerifyEmail = async () => {
+    if (!token) {
+      setStatus("error");
+      setMessage("Missing verification token.");
+      return;
+    }
 
-        // Skicka vidare till inloggning efter 3 sekunder
-        setTimeout(() => {
-          navigate("/login");
-        }, 3000);
-      } catch (err) {
-        setStatus("error");
-        setMessage(
-          err.response?.data?.message || "Verification failed or token has expired."
-        );
-      }
-    };
+    setStatus("verifying");
+    setMessage("Verifying your email address...");
 
-    verifyEmailToken();
-  }, [token, navigate]);
+    try {
+      const res = await api.post(`/users/verify-email/${token}`);
+      setStatus("success");
+      setMessage(res.data.message || "Email verified successfully!");
+
+      // Skicka vidare till inloggning efter 3 sekunder
+      setTimeout(() => {
+        navigate("/login");
+      }, 3000);
+    } catch (err) {
+      setStatus("error");
+      setMessage(
+        err.response?.data?.message || "Verification failed or token has expired."
+      );
+    }
+  };
 
   return (
     <section className="flex min-h-screen flex-col items-center justify-center bg-[#0D0D0E] px-4 font-sans text-white">
@@ -46,6 +51,19 @@ function VerifyEmailPage() {
 
         {/* Status Box */}
         <div className="w-full text-center">
+          {status === "idle" && (
+            <div className="flex flex-col items-center gap-4">
+              <p className="text-xs text-gray-400 leading-relaxed">{message}</p>
+              <button
+                type="button"
+                onClick={handleVerifyEmail}
+                className="w-full rounded bg-[#4A4545] py-2 text-xs font-medium text-white transition-colors hover:bg-[#575151] focus:outline-none focus:ring-1 focus:ring-gray-400 cursor-pointer"
+              >
+                Verify Email
+              </button>
+            </div>
+          )}
+
           {status === "verifying" && (
             <div className="flex flex-col items-center gap-3">
               <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
