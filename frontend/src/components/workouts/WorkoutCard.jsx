@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { FiPlay, FiPause, FiRotateCcw } from "react-icons/fi";
 import api from "../../api/axios";
 
@@ -9,6 +9,41 @@ const REST_PRESETS = [
     { label: "3m", seconds: 180 },
     { label: "5m", seconds: 300 },
 ];
+
+// Spelar en kort, behaglig signal när vilotimern är klar (utan extern ljudfil)
+const playRestCompleteSound = () => {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        [880, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const startAt = now + idx * 0.16;
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, startAt);
+
+            gain.gain.setValueAtTime(0.14, startAt);
+            gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.14);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(startAt);
+            osc.stop(startAt + 0.15);
+
+            if (idx === 1) {
+                osc.onended = () => ctx.close();
+            }
+        });
+    } catch {
+        // Ignorera om webbläsaren blockerar ljud innan användarinteraktion
+    }
+};
 
 const formatDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
@@ -49,10 +84,14 @@ function WorkoutCard({
 
     const [exercises, setExercises] = useState(() => normalizeExercisesForView(workout));
 
-    // Vilotimer-state (nedräkning i sekunder för styrkepass)
+    // Vilotimer-state (nedräkning i sekunder + popup-kvittering när tiden är ute)
     const [restSecondsLeft, setRestSecondsLeft] = useState(0);
     const [selectedRestPreset, setSelectedRestPreset] = useState(60);
     const [isRestRunning, setIsRestRunning] = useState(false);
+    const [isRestComplete, setIsRestComplete] = useState(false);
+
+    // Håller koll på om en aktiv nedräkning pågått så ljud + popup bara triggas när tiden går ut
+    const wasRestRunningRef = useRef(false);
 
     useEffect(() => {
         setExercises(normalizeExercisesForView(workout));
@@ -80,14 +119,30 @@ function WorkoutCard({
         return () => clearInterval(interval);
     }, [isRestRunning, restSecondsLeft]);
 
+    // När timern går från aktiv nedräkning till 0: spela ljud och visa popup-rutan
+    useEffect(() => {
+        if (isRestRunning) {
+            wasRestRunningRef.current = true;
+            return;
+        }
+
+        if (wasRestRunningRef.current && restSecondsLeft === 0) {
+            wasRestRunningRef.current = false;
+            setIsRestComplete(true);
+            playRestCompleteSound();
+        }
+    }, [isRestRunning, restSecondsLeft]);
+
     const startRestTimer = (seconds = selectedRestPreset) => {
         const cleanSec = Math.max(5, Number(seconds) || 60);
+        setIsRestComplete(false);
         setSelectedRestPreset(cleanSec);
         setRestSecondsLeft(cleanSec);
         setIsRestRunning(true);
     };
 
     const adjustRestTimer = (deltaSeconds) => {
+        setIsRestComplete(false);
         setRestSecondsLeft((prev) => {
             const next = Math.max(0, prev + deltaSeconds);
             if (next === 0) setIsRestRunning(false);
@@ -96,7 +151,15 @@ function WorkoutCard({
     };
 
     const clearRestTimer = () => {
+        wasRestRunningRef.current = false;
         setIsRestRunning(false);
+        setIsRestComplete(false);
+        setRestSecondsLeft(0);
+    };
+
+    const acknowledgeRestComplete = () => {
+        wasRestRunningRef.current = false;
+        setIsRestComplete(false);
         setRestSecondsLeft(0);
     };
 
@@ -161,7 +224,7 @@ function WorkoutCard({
     }, 0);
 
     return (
-        <div className="bg-white rounded-xl p-4 sm:p-6 border border-gray-100 max-w-lg mx-auto shadow-xs w-full">
+        <div className="bg-white rounded-lg p-4 sm:p-6 border border-gray-100 max-w-lg mx-auto shadow-xs w-full">
             {/* Toppdel: anpassad för Cardio vs Strength */}
             {isCardio ? (
                 <div className="mb-5 pb-4 border-b border-zinc-100">
@@ -225,9 +288,8 @@ function WorkoutCard({
                                     Rest Timer
                                 </span>
                                 <span
-                                    className={`text-lg font-bold tabular-nums ${
-                                        restSecondsLeft > 0 ? "text-zinc-900" : "text-zinc-500"
-                                    }`}
+                                    className={`text-lg font-bold tabular-nums ${restSecondsLeft > 0 ? "text-zinc-900" : "text-zinc-500"
+                                        }`}
                                 >
                                     {formatDuration(restSecondsLeft)}
                                 </span>
@@ -239,11 +301,10 @@ function WorkoutCard({
                                         key={preset.seconds}
                                         type="button"
                                         onClick={() => startRestTimer(preset.seconds)}
-                                        className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                                            selectedRestPreset === preset.seconds && restSecondsLeft > 0
+                                        className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${selectedRestPreset === preset.seconds && restSecondsLeft > 0
                                                 ? "bg-zinc-900 text-white"
                                                 : "bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200"
-                                        }`}
+                                            }`}
                                     >
                                         {preset.label}
                                     </button>
@@ -396,11 +457,10 @@ function WorkoutCard({
                                     <button
                                         type="button"
                                         onClick={() => toggleSetComplete(exIdx, setIdx)}
-                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${
-                                            set.completed
+                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${set.completed
                                                 ? "bg-emerald-500 text-white shadow-xs"
                                                 : "bg-zinc-200 hover:bg-zinc-300 text-zinc-700"
-                                        }`}
+                                            }`}
                                     >
                                         {set.completed ? "Done ✓" : "Check"}
                                     </button>
@@ -410,6 +470,28 @@ function WorkoutCard({
                     </div>
                 ))}
             </div>
+
+            {/* Centrerad popup när vilotimern är klar */}
+            {!isCardio && isRestComplete && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-[2px] px-4">
+                    <div className="w-full max-w-72.5 sm:max-w-xs rounded-lg border border-zinc-200 bg-white p-4 shadow-xl text-center">
+                        <p className="text-sm font-bold text-zinc-900">
+                            Rest finished!
+                        </p>
+                        <p className="text-xs text-zinc-500 mt-1 mb-3.5">
+                            Time for your next set.
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={acknowledgeRestComplete}
+                            className="w-full py-2 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            Got it
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
