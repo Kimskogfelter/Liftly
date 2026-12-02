@@ -105,27 +105,26 @@ export const FollowModal = ({
 
                 {/* Flikar (TikTok-stil) */}
                 <div className="flex border-b border-gray-100 relative">
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab('following')}
-                        className={`flex-1 py-3 sm:py-2.5 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
-                            activeTab === 'following'
-                                ? 'border-black text-black'
-                                : 'border-transparent text-gray-400 hover:text-gray-600'
-                        }`}
-                    >
-                        Following {followingCount !== undefined && `(${followingCount})`}
-                    </button>
+
                     <button
                         type="button"
                         onClick={() => setActiveTab('followers')}
-                        className={`flex-1 py-3 sm:py-2.5 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${
-                            activeTab === 'followers'
+                        className={`flex-1 py-3 sm:py-2.5 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${activeTab === 'followers'
                                 ? 'border-black text-black'
                                 : 'border-transparent text-gray-400 hover:text-gray-600'
-                        }`}
+                            }`}
                     >
                         Followers {followersCount !== undefined && `(${followersCount})`}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('following')}
+                        className={`flex-1 py-3 sm:py-2.5 text-xs font-semibold transition-colors border-b-2 cursor-pointer ${activeTab === 'following'
+                                ? 'border-black text-black'
+                                : 'border-transparent text-gray-400 hover:text-gray-600'
+                            }`}
+                    >
+                        Following {followingCount !== undefined && `(${followingCount})`}
                     </button>
 
                     {/* Diskret laddningslinje under flikarna */}
@@ -175,11 +174,10 @@ export const FollowModal = ({
                                             <button
                                                 type="button"
                                                 onClick={() => handleFollowUserToggle(targetUser, setCurrentTabUsers, currentUser, setCurrentUser, isAlreadyFollowing)}
-                                                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 ${
-                                                    isAlreadyFollowing
+                                                className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 ${isAlreadyFollowing
                                                         ? "bg-gray-100 hover:bg-gray-200 text-black border border-gray-200"
                                                         : "bg-black hover:bg-zinc-800 text-white"
-                                                }`}
+                                                    }`}
                                             >
                                                 {isAlreadyFollowing ? "Following" : "Follow"}
                                             </button>
