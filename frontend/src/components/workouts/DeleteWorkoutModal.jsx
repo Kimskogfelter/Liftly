@@ -22,7 +22,7 @@ function DeleteWorkoutModal({ workout, currentUser, onClose, handleDeleteWorkout
 
     return (
         <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 font-sans"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans"
             onClick={onClose}
         >
             <div

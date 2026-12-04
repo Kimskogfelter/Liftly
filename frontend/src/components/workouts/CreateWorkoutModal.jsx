@@ -113,9 +113,6 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-black text-white rounded-lg">
-              <LuDumbbell size={16} />
-            </div>
             <h3 className="text-sm font-bold text-gray-900">Create Workout Routine</h3>
           </div>
           <button

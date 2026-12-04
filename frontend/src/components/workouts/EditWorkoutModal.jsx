@@ -130,7 +130,7 @@ function EditWorkoutModal({ onClose, handleEditWorkout, workout, currentUser }) 
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 font-sans bg-black/40 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 font-sans overflow-y-auto"
             onClick={onClose}
         >
             <div
