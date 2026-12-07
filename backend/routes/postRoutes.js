@@ -9,7 +9,7 @@ export const postRouter = Router();
 
 
 // ---------------------------- post routes SUBROUTES --------------------------- 
-postRouter.post('/create', authMiddleware, upload.array("media", 5), createPost)
+postRouter.post('/create', authMiddleware, upload.array("media", 10), createPost)
 postRouter.get('/users/:userId', getUserPosts); // Public route so logged-out visitors can view a user's posts on shared profile links (no authMiddleware)
 postRouter.get('/following',authMiddleware, getFollowingPosts)
 postRouter.get('/category',authMiddleware, getCategoryPosts)

@@ -48,7 +48,14 @@ export const createPost = async (req, res, next) => {
         }
 
         // --------- media -----------
+        // Matchar gränsen i upload.array("media", 10) som ett extra skyddsnät i controllern
+        const MAX_MEDIA_FILES = 10;
         let mediaFiles = req.files ? req.files.map(file => file.path) : [];
+
+        // Stoppa begäran med tydligt 400-fel om fler än 10 filer på något sätt slinker igenom till controllern
+        if (mediaFiles.length > MAX_MEDIA_FILES) {
+            return next(new HttpError(`You can upload up to ${MAX_MEDIA_FILES} media files per post.`, 400));
+        }
 
         if ((!content || content.trim().length === 0) && mediaFiles.length === 0) {
             return next(new HttpError("You can't create an empty post. Add some text or an image!", 422));

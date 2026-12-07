@@ -10,6 +10,8 @@ import { Capacitor } from "@capacitor/core";
 import { Camera } from "@capacitor/camera";
 
 const DEFAULT_CROP = { x: 50, y: 20, zoom: 1 };
+// Matchar maxantalet filer i upload.array("media", 10) på backend
+const MAX_MEDIA_FILES = 10;
 
 function CreatePostModal({ onClose }) {
   const navigate = useNavigate();
@@ -67,6 +69,12 @@ function CreatePostModal({ onClose }) {
   const handleNativeMediaPick = async () => {
     if (Capacitor.isNativePlatform()) {
       try {
+        // Förhindra att användaren lägger till fler filer än backendens gräns på 10
+        if (media.length >= MAX_MEDIA_FILES) {
+          setError(`You can attach up to ${MAX_MEDIA_FILES} media files per post.`);
+          return;
+        }
+
         const image = await Camera.getPhoto({
           quality: 90,
           allowEditing: false,
@@ -206,6 +214,13 @@ function CreatePostModal({ onClose }) {
     setError("");
 
     try {
+      // Extra skydd innan FormData skickas om antalet filer av någon anledning överstiger maxgränsen
+      if (media.length > MAX_MEDIA_FILES) {
+        setError(`You can attach up to ${MAX_MEDIA_FILES} media files per post.`);
+        setIsSubmitting(false);
+        return;
+      }
+
       const finalHashtags = commitCurrentHashtagInput(hashtags);
 
       const formData = new FormData();
@@ -302,6 +317,13 @@ function CreatePostModal({ onClose }) {
 
               {media.length > 0 && (
                 <>
+                  {/* Visar antal valda filer av maxgränsen */}
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[11px] font-medium text-zinc-500">
+                      Media ({media.length}/{MAX_MEDIA_FILES})
+                    </span>
+                  </div>
+
                   <div className="flex gap-2 overflow-x-auto pb-2 pt-1 px-0.5">
                     {media.map((file, index) => {
                       const isVideoFile = file.type.startsWith("video/");
@@ -462,16 +484,34 @@ function CreatePostModal({ onClose }) {
                       onChange={(e) => {
                         if (e.target.files.length > 0) {
                           const chosenFiles = Array.from(e.target.files);
+                          const remainingSlots = MAX_MEDIA_FILES - media.length;
+
+                          // Visa tydligt felmeddelande om maxantalet på 10 filer redan är uppnått
+                          if (remainingSlots <= 0) {
+                            setError(`You can attach up to ${MAX_MEDIA_FILES} media files per post.`);
+                            e.target.value = "";
+                            return;
+                          }
+
+                          const filesToAdd = chosenFiles.slice(0, remainingSlots);
+                          const wasTruncated = chosenFiles.length > remainingSlots;
+
                           setMedia((prev) => {
-                            const next = [...prev, ...chosenFiles];
+                            const next = [...prev, ...filesToAdd];
                             setActiveMediaIndex(prev.length);
                             return next;
                           });
                           setMediaCrops((prev) => [
                             ...prev,
-                            ...chosenFiles.map(() => ({ ...DEFAULT_CROP })),
+                            ...filesToAdd.map(() => ({ ...DEFAULT_CROP })),
                           ]);
-                          setError("");
+                          setError(
+                            wasTruncated
+                              ? `Only the first ${remainingSlots} file(s) were added (max ${MAX_MEDIA_FILES} media files per post).`
+                              : ""
+                          );
+                          // Nollställ input-värdet så samma fil kan väljas igen om den tas bort
+                          e.target.value = "";
                         }
                       }}
                     />
