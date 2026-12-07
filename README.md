@@ -4,6 +4,143 @@
 
 Användare kan skapa konton, dela och redigera inlägg (inklusive träningskalendrar och media), kommentera och gilla andras innehåll samt spara inlägg för senare användning. Plattformen täcker ämnen som träning, kost, recept och hälsa, och skapar en interaktiv community för inspiration och kunskapsdelning.
 
+## Skärmdumpar & Funktioner
+
+Nedan visas Liftlys alla sidor och funktioner i både **Desktop** och **Mobil**.
+
+### 1. Registrering & Inloggning
+Skapa konto med GDPR-samtycke och bot-skydd (honeypot och formulärtid) eller logga in till ditt konto.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/register-desktop.jpg" width="520" alt="Registrering Desktop" /> | <img src="./screenshots/register-mobile.jpg" width="220" alt="Registrering Mobil" /> |
+| <img src="./screenshots/login-desktop.jpg" width="520" alt="Inloggning Desktop" /> | <img src="./screenshots/login-mobile.jpg" width="220" alt="Inloggning Mobil" /> |
+
+- **Kontohantering:** Skapa användare, logga in/ut och återställa glömt lösenord.
+- **Säkerhet & Samtycke:** Lösenordsvalidering, GDPR-godkännande och skydd mot automatiserad registrering.
+
+---
+
+### 2. Flöde (Feed) & Notiser
+Startflöde med inlägg, träningspass, recept och delade träningskalendrar samt realtidsnotiser.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/feed-desktop.jpg" width="520" alt="Flöde Desktop" /> | <img src="./screenshots/feed-mobile.jpg" width="220" alt="Flöde Mobil" /> |
+| <img src="./screenshots/notification-modal-desktop.jpg" width="520" alt="Notismodal Desktop" /> | <img src="./screenshots/notification-modal-mobile.jpg" width="220" alt="Notismodal Mobil" /> |
+
+- **Blandat innehåll:** Inlägg med text, bild/video, receptkort och delade träningspass.
+- **Social interaktion:** Gilla, kommentera, gilla kommentarer, spara inlägg och få notiser i realtid via Socket.IO.
+- **Notismodal:** Filtrera notiser efter *Allt*, *Likes*, *Kommentarer* och *Följningar*.
+
+---
+
+### 3. Sök, Kategorier & Hashtaggar
+Hitta användare och filtrera hela flödet efter specifik kategori eller hashtag.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/search-page-desktop.jpg" width="520" alt="Sök Desktop" /> | <img src="./screenshots/search-page-mobile.jpg" width="220" alt="Sök Mobil" /> |
+| <img src="./screenshots/category-page-desktop.jpg" width="520" alt="Kategorisida Desktop" /> | <img src="./screenshots/category-page-mobile.jpg" width="220" alt="Kategorisida Mobil" /> |
+| <img src="./screenshots/hashtag-page-desktop.jpg" width="520" alt="Hashtagsida Desktop" /> | <img src="./screenshots/hashtag-page-mobile.jpg" width="220" alt="Hashtagsida Mobil" /> |
+
+- **Kategorisortering:** Sortera och utforska alla inlägg i appen utifrån kategori (t.ex. recept, måltider och träning) för att snabbt hitta rätt typ av innehåll.
+- **Sök & Hashtaggar:** Sök på användare och inlägg eller klicka på hashtaggar för att samla relaterade poster.
+
+---
+
+### 4. Sparade Inlägg (Saved Posts)
+Samla dina favoritinlägg och filtrera dem per kategori.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/saved-posts-page-desktop.jpg" width="520" alt="Sparade inlägg Desktop" /> | <img src="./screenshots/saved-posts-page-mobile.jpg" width="220" alt="Sparade inlägg Mobil" /> |
+
+- **Kategorifilter i sparade inlägg:** Sortera dina sparade inlägg efter kategori så att du slipper leta igenom hela listan när du till exempel bara vill hitta ett sparat recept eller en efterrätt.
+
+---
+
+### 5. Skapa & Redigera Inlägg (inkl. Recept)
+Publicera vanliga inlägg eller fullständiga receptkort med bild/video och redigera i efterhand.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/create-post-desktop.jpg" width="520" alt="Skapa inlägg Desktop" /> | <img src="./screenshots/create-post-mobile.jpg" width="220" alt="Skapa inlägg Mobil" /> |
+| <img src="./screenshots/create-post-add-recipe-desktop.jpg" width="520" alt="Lägg till recept Desktop" /> | <img src="./screenshots/create-post-add-recipe-mobile.jpg" width="220" alt="Lägg till recept Mobil" /> |
+| <img src="./screenshots/edit-post-desktop.jpg" width="520" alt="Redigera inlägg Desktop" /> | <img src="./screenshots/edit-post-mobile.jpg" width="220" alt="Redigera inlägg Mobil" /> |
+
+- **Flexibla inlägg:** Kombinera text, bilder, videor, kategorier och hashtaggar.
+- **Receptbyggare:** Lägg till tillagningstid, kalorier, protein, ingredienser och instruktioner direkt i inlägget.
+
+---
+
+### 6. Enskilt Inlägg & Receptdetaljer
+Detaljvy för inlägg och receptkort samt modereringsverktyg.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/single-post-page-desktop.jpg" width="520" alt="Enskilt inlägg Desktop" /> | <img src="./screenshots/single-post-page-mobile.jpg" width="220" alt="Enskilt inlägg Mobil" /> |
+| <img src="./screenshots/single-post-page-recipe-upper-part.jpg" width="520" alt="Receptkort övre del" /> | <img src="./screenshots/single-post-page-recipe-bottom-part.jpg" width="520" alt="Receptkort nedre del" /> |
+
+- **Komplett receptvy:** Visar bildkarusell, beskrivning, näringsvärden, ingredienser, steg-för-steg-instruktioner och kommentarer.
+- **Rapportering & Moderering:** Inbyggd möjlighet att rapportera olämpliga inlägg eller användare.
+
+---
+
+### 7. Training-navet (Översikt, Rutiner, Starta pass, Kalender & Foodlog)
+Samlat nav för all träning och kost med tydlig meny uppdelad i träningsöversikt, träningsrutiner, kalender och matlogg.
+
+#### A. Training-översikt & Hantera Träningspass (Skapa, Ändra, Radera & Starta)
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/training-page-desktop.jpg" width="520" alt="Training-sida Desktop" /> | <img src="./screenshots/training-page-mobiler.jpg" width="220" alt="Training-sida Mobil" /> |
+| <img src="./screenshots/workouts-page-desktop.jpg" width="520" alt="Mina träningspass Desktop" /> | <img src="./screenshots/workouts-page-mobile.jpg" width="220" alt="Mina träningspass Mobil" /> |
+| <img src="./screenshots/create-workout-routine-desktop.jpg" width="520" alt="Skapa träningspass Desktop" /> | <img src="./screenshots/create-workout-routine-mobile.jpg" width="220" alt="Skapa träningspass Mobil" /> |
+| <img src="./screenshots/edit-workout-routine-desktop.jpg" width="520" alt="Redigera träningspass Desktop" /> | <img src="./screenshots/edit-workout-routine-mobile.jpg" width="220" alt="Redigera träningspass Mobil" /> |
+
+- **Full CRUD för träningspass:** Skapa nya styrke- eller konditionspass, redigera övningar/set/reps/vikt och radera gamla rutiner.
+#### A2. Aktivt Träningspass, Slutför & Dela i Flödet
+Starta valfritt sparat pass (styrka eller kondition), logga genomförandet och dela resultatet direkt till flödet.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/single-workout-page-strength-desktop.jpg" width="520" alt="Aktivt styrkepass Desktop" /> | <img src="./screenshots/single-workout-page-strength-mobile.jpg" width="220" alt="Aktivt styrkepass Mobil" /> |
+| <img src="./screenshots/single-workout-page-cardio-desktop.jpg" width="520" alt="Aktivt konditionspass Desktop" /> | <img src="./screenshots/single-workout-page-cardio-mobile.jpg" width="220" alt="Aktivt konditionspass Mobil" /> |
+| <img src="./screenshots/finished-workout-modal-desktop.jpg" width="520" alt="Slutfört träningspass Desktop" /> | <img src="./screenshots/finished-workout-modal-mobile.jpg" width="220" alt="Slutfört träningspass Mobil" /> |
+| <img src="./screenshots/share-workout-modal-desktop.jpg" width="520" alt="Dela träningspass Desktop" /> | <img src="./screenshots/share-workout-modal-mobile.jpg" width="220" alt="Dela träningspass Mobil" /> |
+
+- **Aktivt pass (Styrka & Kondition):** Följ övningar, set, reps, vikt eller distans/tid under pågående pass.
+- **Slutför & Dela:** Markera passet som klart och dela en sammanfattning av träningspasset direkt till det sociala flödet.
+
+#### B. Träningskalender
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/calendar-page-desktop.jpg" width="520" alt="Träningskalender Desktop" /> | <img src="./screenshots/calendar-page-mobile.jpg" width="220" alt="Träningskalender Mobil" /> |
+
+- **Månadsplanering & Delning:** Planera och logga träningsdagar i en interaktiv månadsöversikt och dela hela månadskalendern direkt till flödet (`share-calendar-modal-desktop.jpg`).
+
+#### C. Kostlogg (Foodlog)
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/foodlog-page-desktop.jpg" width="520" alt="Kostlogg Desktop" /> | <img src="./screenshots/foodlog-page-mobile.jpg" width="220" alt="Kostlogg Mobil" /> |
+
+- **Kost- & Makrospårning:** Logga dagens måltider och följ näringsvärden och kaloriintag samlat under samma träningsmeny.
+
+---
+
+### 8. Profil & Kontoinställningar
+Personlig profilsida, sociala funktioner och kontohantering.
+
+| Desktop | Mobil |
+| :---: | :---: |
+| <img src="./screenshots/profile-page-desktop.jpg" width="520" alt="Profil Desktop" /> | <img src="./screenshots/profile-page-mobile.jpg" width="220" alt="Profil Mobil" /> |
+| <img src="./screenshots/edit-profile-desktop.jpg" width="520" alt="Redigera profil Desktop" /> | <img src="./screenshots/edit-profile-mobile.jpg" width="220" alt="Redigera profil Mobil" /> |
+| <img src="./screenshots/account-settings-desktop.jpg" width="520" alt="Kontoinställningar Desktop" /> | <img src="./screenshots/account-settings-mobile.jpg" width="220" alt="Kontoinställningar Mobil" /> |
+
+- **Profil & Socialt:** Visa egna eller andras inlägg, följ/avfölj användare, uppdatera bio/profilbild och rapportera konton vid behov.
+- **Kontoinställningar:** Uppdatera användarnamn och e-post, byt lösenord, skicka feedback, läs integritetspolicy/GDPR, radera konto permanent eller logga ut.
+
+
 ## Krav
 
 ### Frontend

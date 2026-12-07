@@ -13,8 +13,6 @@
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
 
-- [ ] uppdatera README.md med screenshots från de olika delarna på appen
-
 - [ ] TESTA Andriod studio, se till att live backend funkar mot android??!!
 
 
@@ -99,6 +97,8 @@
 - [x] lägg till notis del för varje övning på workout model
 - [x] lägg till timer högst upp man kan starta för varje vilo tillfälle under aktivt träningspass
 - [x] kom ihåg mig bock på logga in sidan
+- [x] uppdatera README.md med screenshots från de olika delarna på appen
+
 
 
 
