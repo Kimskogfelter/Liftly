@@ -11,6 +11,8 @@
   - Spara destinationen vid kallstart (när appen var helt stängd) och navigera automatiskt via React Router så fort appen mountats.
   - Verifiera på Android (låsskärm & notisfält) att klick på notis öppnar rätt inlägg/kommentar direkt i stället för startsidan.
 
+- [ ] Synka läst-status på notiser mellan mobil och webb (spara i backend + uppdatera via Socket.IO vid behov)
+
 - [ ] babe loggas ut från appen under tiden han är i appen på android versionen (senaste APK filen)
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
