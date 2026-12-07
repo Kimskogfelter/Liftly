@@ -1,4 +1,4 @@
-import { useState, React, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import api from "../api/axios";
 import { getSocket } from "../api/socket";
 import PostFeed from "../components/posts/PostFeed";
@@ -9,44 +9,53 @@ function HomePage({ currentUser, setCurrentUser }) {
   const [activeTab, setActiveTab] = useState("posts");
   const [error, setError] = useState("");
 
-  // Paginerings-states
+  // Paginerings-states (används för infinite scroll när 'page' ökar)
   const [page, setPage] = useState(1);
   const [hasMorePosts, setHasMorePosts] = useState(true);
   const [loadingMorePosts, setLoadingMorePosts] = useState(false);
 
-  // Observer-ref för infinite scroll
   const observer = useRef();
 
-  // Funktion för att hämta inlägg baserat på aktiv sida & flik
-  const fetchPosts = async (currentPage, isInitialLoad = false) => {
-    setLoadingMorePosts(true);
-
-    try {
-      if (activeTab === "posts") {
-        const response = await api.get(`/posts?page=${currentPage}&limit=10`);
-        const { posts: newPosts, hasMore } = response.data;
-
-        setPosts((prev) => (isInitialLoad ? newPosts : [...prev, ...newPosts]));
-        setHasMorePosts(hasMore);
-      } else if (activeTab === "following" && currentUser) {
-        const response = await api.get(`/posts/following?page=${currentPage}&limit=10`);
-        const { followingPosts: newPosts, hasMore } = response.data;
-
-        setFollowingPosts((prev) => (isInitialLoad ? newPosts : [...prev, ...newPosts]));
-        setHasMorePosts(hasMore);
+  const fetchPosts = useCallback(
+    async (currentPage, isInitialLoad = false) => {
+      setLoadingMorePosts(true);
+      if (isInitialLoad) {
+        setError("");
       }
-    } catch (err) {
-      if (err.response?.status !== 404) {
-        setError("Posts could not be fetched.");
-      } else {
-        setHasMorePosts(false);
-      }
-    } finally {
-      setLoadingMorePosts(false);
-    }
-  };
 
-  // Återställ sida & ladda om när man byter flik
+      try {
+        if (activeTab === "posts") {
+          const response = await api.get(`/posts?page=${currentPage}&limit=10`);
+          const { posts: newPosts, hasMore } = response.data;
+
+          setPosts((prev) => (isInitialLoad ? newPosts : [...prev, ...newPosts]));
+          setHasMorePosts(Boolean(hasMore));
+        } else if (activeTab === "following" && currentUser) {
+          const response = await api.get(`/posts/following?page=${currentPage}&limit=10`);
+          const { followingPosts: newPosts, hasMore } = response.data;
+
+          setFollowingPosts((prev) =>
+            isInitialLoad ? newPosts : [...prev, ...newPosts]
+          );
+          setHasMorePosts(Boolean(hasMore));
+        }
+      } catch (err) {
+        if (err.response?.status !== 404) {
+          setError("Posts could not be fetched.");
+        } else {
+          setHasMorePosts(false);
+          if (isInitialLoad && activeTab === "posts") {
+            setPosts([]);
+          }
+        }
+      } finally {
+        setLoadingMorePosts(false);
+      }
+    },
+    [activeTab, currentUser]
+  );
+
+  // Ladda första sidan vid flikbyte och när ett nytt inlägg skapats lokalt
   useEffect(() => {
     setPage(1);
     setHasMorePosts(true);
@@ -60,9 +69,9 @@ function HomePage({ currentUser, setCurrentUser }) {
 
     window.addEventListener("postCreated", handleNewPost);
     return () => window.removeEventListener("postCreated", handleNewPost);
-  }, [activeTab]);
+  }, [fetchPosts]);
 
-  // Realtidslyssnare för nya, uppdaterade och raderade inlägg via Socket.io
+  // Realtidslyssnare för nya, uppdaterade och raderade inlägg via Socket.IO
   useEffect(() => {
     const socket = getSocket();
 
@@ -70,7 +79,9 @@ function HomePage({ currentUser, setCurrentUser }) {
       if (!newPost?._id) return;
 
       setPosts((prev) =>
-        prev.some((p) => p._id === newPost._id) ? prev : [newPost, ...prev]
+        prev.some((p) => String(p._id) === String(newPost._id))
+          ? prev
+          : [newPost, ...prev]
       );
 
       const creatorId = String(newPost.createdBy?._id || newPost.createdBy);
@@ -80,7 +91,9 @@ function HomePage({ currentUser, setCurrentUser }) {
 
       if (followingIds.includes(creatorId)) {
         setFollowingPosts((prev) =>
-          prev.some((p) => p._id === newPost._id) ? prev : [newPost, ...prev]
+          prev.some((p) => String(p._id) === String(newPost._id))
+            ? prev
+            : [newPost, ...prev]
         );
       }
     };
@@ -89,20 +102,28 @@ function HomePage({ currentUser, setCurrentUser }) {
       if (!updatedPost?._id) return;
 
       setPosts((prev) =>
-        prev.map((p) => (String(p._id) === String(updatedPost._id) ? updatedPost : p))
+        prev.map((p) =>
+          String(p._id) === String(updatedPost._id) ? updatedPost : p
+        )
       );
 
       setFollowingPosts((prev) =>
-        prev.map((p) => (String(p._id) === String(updatedPost._id) ? updatedPost : p))
+        prev.map((p) =>
+          String(p._id) === String(updatedPost._id) ? updatedPost : p
+        )
       );
     };
 
     const handleSocketPostDeleted = (payload) => {
-      const deletedId = String(payload?.postId || payload?._id || payload || "");
+      const deletedId = String(
+        payload?.postId || payload?._id || payload || ""
+      );
       if (!deletedId) return;
 
       setPosts((prev) => prev.filter((p) => String(p._id) !== deletedId));
-      setFollowingPosts((prev) => prev.filter((p) => String(p._id) !== deletedId));
+      setFollowingPosts((prev) =>
+        prev.filter((p) => String(p._id) !== deletedId)
+      );
     };
 
     socket.on("post:created", handleSocketPostCreated);
@@ -116,12 +137,12 @@ function HomePage({ currentUser, setCurrentUser }) {
     };
   }, [currentUser]);
 
-  // Hämta fler inlägg när 'page' ökar
+  // Hämta fler inlägg när 'page' ökar (infinite scroll)
   useEffect(() => {
     if (page > 1) {
       fetchPosts(page, false);
     }
-  }, [page]);
+  }, [page, fetchPosts]);
 
   // Ref-callback som kopplas till det sista elementet i PostFeed
   const lastPostElementRef = useCallback(
@@ -141,13 +162,19 @@ function HomePage({ currentUser, setCurrentUser }) {
   );
 
   const handleEditPost = (updatedPost) => {
-    setPosts((prev) => prev.map((post) => (post._id === updatedPost._id ? updatedPost : post)));
-    setFollowingPosts((prev) => prev.map((post) => (post._id === updatedPost._id ? updatedPost : post)));
+    setPosts((prev) =>
+      prev.map((post) => (post._id === updatedPost._id ? updatedPost : post))
+    );
+    setFollowingPosts((prev) =>
+      prev.map((post) => (post._id === updatedPost._id ? updatedPost : post))
+    );
   };
 
   const handleDeletePost = (postId) => {
     setPosts((prev) => prev.filter((post) => post._id !== postId));
-    setFollowingPosts((prev) => prev.filter((post) => post._id !== postId));
+    setFollowingPosts((prev) =>
+      prev.filter((post) => post._id !== postId)
+    );
   };
 
   return (
@@ -157,25 +184,31 @@ function HomePage({ currentUser, setCurrentUser }) {
         <div className="max-w-2xl mx-auto flex">
           <button
             onClick={() => setActiveTab("posts")}
-            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "posts"
-              ? "border-gray-800 text-gray-800"
-              : "border-transparent text-gray-400 hover:text-gray-600"
-              }`}
+            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${
+              activeTab === "posts"
+                ? "border-gray-800 text-gray-800"
+                : "border-transparent text-gray-400 hover:text-gray-600"
+            }`}
           >
             All
           </button>
 
           <button
             onClick={() => setActiveTab("following")}
-            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "following"
-              ? "border-gray-800 text-gray-800"
-              : "border-transparent text-gray-400 hover:text-gray-600"
-              }`}
+            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${
+              activeTab === "following"
+                ? "border-gray-800 text-gray-800"
+                : "border-transparent text-gray-400 hover:text-gray-600"
+            }`}
           >
             Following
           </button>
         </div>
       </div>
+
+      {error && (
+        <p className="text-red-500 text-xs text-center mb-4">{error}</p>
+      )}
 
       {/* FEED CONTENT */}
       {activeTab === "following" && !currentUser ? (
@@ -184,7 +217,9 @@ function HomePage({ currentUser, setCurrentUser }) {
             Log in to see posts from people you follow.
           </p>
         </div>
-      ) : activeTab === "following" && followingPosts.length === 0 && !loadingMorePosts ? (
+      ) : activeTab === "following" &&
+        followingPosts.length === 0 &&
+        !loadingMorePosts ? (
         <p className="text-gray-400 text-sm text-center mt-10 pt-5">
           No posts from users you follow yet.
         </p>
