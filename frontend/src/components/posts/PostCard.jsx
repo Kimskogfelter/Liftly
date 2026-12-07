@@ -217,6 +217,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
     // Bläddrar framåt/bakåt bland inläggets bilder
     const handleNextMedia = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (post.media && currentMediaIndex < post.media.length - 1) {
             setCurrentMediaIndex(currentMediaIndex + 1);
         }
@@ -224,6 +225,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
 
     const handlePrevMedia = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (currentMediaIndex > 0) {
             setCurrentMediaIndex(currentMediaIndex - 1);
         }
