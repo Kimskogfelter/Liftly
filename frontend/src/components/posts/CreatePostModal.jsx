@@ -4,7 +4,6 @@ import api from "../../api/axios";
 import { FiImage, FiChevronDown } from "react-icons/fi";
 import { IoClose, IoCloseCircle } from "react-icons/io5";
 import { BsSpotify } from "react-icons/bs";
-import { TagsInput } from "react-tag-input-component";
 import RecipeForm from "./RecipeForm";
 import MediaCropPicker from "./MediaCropPicker";
 import { Capacitor } from "@capacitor/core";
@@ -25,6 +24,7 @@ function CreatePostModal({ onClose }) {
   const [mediaCrops, setMediaCrops] = useState([]);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const [hashtags, setHashtags] = useState([]);
+  const [hashtagInput, setHashtagInput] = useState("");
   const [spotifyUrl, setSpotifyUrl] = useState(null);
   const [showSpotifyInput, setShowSpotifyInput] = useState(false);
 
@@ -122,6 +122,47 @@ function CreatePostModal({ onClose }) {
     return `Category: ${category}`;
   };
 
+  // Parsar text med mellanslag eller kommatecken så mobila tangentbord (t.ex. Gboard) skapar taggar pålitligt
+  const parseHashtagText = (rawValue, existingTags) => {
+    const endsWithSeparator = /[\s,]$/.test(rawValue);
+    const parts = rawValue.split(/[\s,]+/);
+    const completedParts = endsWithSeparator ? parts : parts.slice(0, -1);
+    const remainder = endsWithSeparator ? "" : parts[parts.length - 1] || "";
+
+    const formattedNew = completedParts
+      .map((tag) => {
+        const cleanTag = tag.trim().replace(/^#+/, "");
+        return cleanTag ? `#${cleanTag.toLowerCase()}` : "";
+      })
+      .filter(Boolean);
+
+    const updatedTags =
+      formattedNew.length > 0
+        ? [...new Set([...existingTags, ...formattedNew])]
+        : existingTags;
+
+    return { updatedTags, remainder };
+  };
+
+  const handleHashtagInputChange = (e) => {
+    const { updatedTags, remainder } = parseHashtagText(e.target.value, hashtags);
+    setHashtags(updatedTags);
+    setHashtagInput(remainder);
+  };
+
+  const commitCurrentHashtagInput = (currentList = hashtags) => {
+    const cleanTag = hashtagInput.trim().replace(/^#+/, "");
+    const nextList = cleanTag
+      ? [...new Set([...currentList, `#${cleanTag.toLowerCase()}`])]
+      : currentList;
+
+    if (cleanTag) {
+      setHashtags(nextList);
+    }
+    setHashtagInput("");
+    return nextList;
+  };
+
   const handleSaveRecipe = () => {
     const recipeData = {
       title: recipeTitle,
@@ -165,12 +206,14 @@ function CreatePostModal({ onClose }) {
     setError("");
 
     try {
+      const finalHashtags = commitCurrentHashtagInput(hashtags);
+
       const formData = new FormData();
       formData.append("content", content);
       formData.append("category", category);
       formData.append("subCategory", subCategory);
       formData.append("spotifyUrl", spotifyUrl || "");
-      formData.append("hashtags", JSON.stringify(hashtags));
+      formData.append("hashtags", JSON.stringify(finalHashtags));
 
       if (savedRecipeData) {
         formData.append("recipe", JSON.stringify(savedRecipeData));
@@ -314,22 +357,46 @@ function CreatePostModal({ onClose }) {
               )}
 
               <div className="space-y-1">
-                <div className="text-xs [&_.rti\--container]:border-zinc-200! [&_.rti\--container]:bg-gray-50/30 [&_.rti\--container]:rounded-lg [&_.rti\--container]:p-2.5 [&_.rti\--container]:transition-colors [&_.rti\--container]:focus-within:border-zinc-400! [&_.rti\--tag]:bg-zinc-200/60 [&_.rti\--tag]:text-zinc-800 [&_.rti\--tag]:text-[11px] [&_.rti\--tag]:font-medium [&_.rti\--tag]:py-0.5 [&_.rti\--tag]:px-2 [&_.rti\--tag]:rounded-md [&_.rti\--input]:bg-transparent [&_.rti\--input]:text-xs [&_.rti\--input]:text-gray-800 [&_.rti\--input]:placeholder-gray-400 [&_.rti\--input]:p-0 [&_.rti\--input]:m-0">
-                  <TagsInput
-                    value={hashtags}
-                    onChange={(newTags) => {
-                      const formatted = newTags
-                        .map((tag) => {
-                          const cleanTag = tag.trim().replace(/^#+/, "");
-                          return cleanTag ? `#${cleanTag.toLowerCase()}` : "";
-                        })
-                        .filter(Boolean);
-                      const uniqueTags = [...new Set(formatted)];
-                      setHashtags(uniqueTags);
-                    }}
+                <div className="flex flex-wrap items-center gap-1.5 border border-zinc-200 bg-gray-50/30 rounded-lg p-2.5 focus-within:border-zinc-400 transition-colors">
+                  {hashtags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 bg-zinc-200/70 text-zinc-800 text-[11px] font-medium py-0.5 px-2 rounded-md"
+                    >
+                      <span>{tag}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHashtags((prev) => prev.filter((item) => item !== tag))
+                        }
+                        className="text-zinc-500 hover:text-black cursor-pointer"
+                        aria-label={`Remove ${tag}`}
+                      >
+                        <IoClose size={12} />
+                      </button>
+                    </span>
+                  ))}
+
+                  <input
+                    type="text"
                     name="hashtags"
-                    placeHolder="Add hashtags"
-                    separators={[" "]}
+                    value={hashtagInput}
+                    placeholder={hashtags.length === 0 ? "Add hashtags" : ""}
+                    onChange={handleHashtagInputChange}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        commitCurrentHashtagInput();
+                      } else if (
+                        e.key === "Backspace" &&
+                        !hashtagInput &&
+                        hashtags.length > 0
+                      ) {
+                        setHashtags((prev) => prev.slice(0, -1));
+                      }
+                    }}
+                    onBlur={() => commitCurrentHashtagInput()}
+                    className="flex-1 min-w-28 bg-transparent text-xs text-gray-800 placeholder-gray-400 focus:outline-none py-0.5"
                   />
                 </div>
                 <p className="text-[10px] text-zinc-400 px-1">
