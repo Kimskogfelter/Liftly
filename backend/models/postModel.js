@@ -15,11 +15,17 @@ const calendarShareSchema = new mongoose.Schema({
 // Sub-schema för att dela ett slutfört träningspass
 const workoutShareSchema = new mongoose.Schema({
     title: { type: String, required: true },
+    type: { type: String, default: "strength" }, // "strength" | "cardio"
     date: { type: String, default: "" },
+    durationFormatted: { type: String, default: "" },
+    durationSeconds: { type: Number, default: 0 },
     totalVolume: { type: Number, default: 0 },
     exercisesCount: { type: Number, default: 0 },
     completedSetsCount: { type: Number, default: 0 },
-    totalSetsCount: { type: Number, default: 0 }
+    totalSetsCount: { type: Number, default: 0 },
+    completedActivitiesCount: { type: Number, default: 0 },
+    totalDistance: { type: Number, default: 0 },
+    plannedMinutes: { type: Number, default: 0 }
 }, { _id: false });
 
 // Sub-schema för enskilda ingredienser
