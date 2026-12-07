@@ -4,16 +4,16 @@
 
 ## ⏳ PÅGÅENDE
 
-- [ ] fixa så man får notiser i och utanför appen när något händer, tex en kommentar eller gilla markering, BÅDE webb och mobil
-  (kolla android studio, så push notiser fungerar!! behöver fixa modal för in app notiser. samt fixa apples egna kod och egen kod för webben)
+
+- [ ] **Push-notiser – direktnavigering vid klick (deep linking)**
+  - Skicka med mål-rutt/ID i push-notisens `data`-payload från backend (t.ex. `route: "/posts/:postId"`, `postId`, ev. `commentId` eller profil-rutt).
+  - Lyssna på `pushNotificationActionPerformed` (och `localNotificationActionPerformed` vid behov) i Capacitor-klienten.
+  - Spara destinationen vid kallstart (när appen var helt stängd) och navigera automatiskt via React Router så fort appen mountats.
+  - Verifiera på Android (låsskärm & notisfält) att klick på notis öppnar rätt inlägg/kommentar direkt i stället för startsidan.
 
 - [ ] babe loggas ut från appen under tiden han är i appen på android versionen (senaste APK filen)
 
-- [ ] på mobil så aktiveras inte tangentbordet direkt när man kommer till söksidan... useRef och timeouts funkar inte!
-
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
-
-- [ ] TESTA Andriod studio, se till att live backend funkar mot android??!!
 
 
 - [ ] Checklista för att stoppa skräp användare:
@@ -98,7 +98,9 @@
 - [x] lägg till timer högst upp man kan starta för varje vilo tillfälle under aktivt träningspass
 - [x] kom ihåg mig bock på logga in sidan
 - [x] uppdatera README.md med screenshots från de olika delarna på appen
-
+- [x] på mobil så aktiveras inte tangentbordet direkt när man kommer till söksidan... det funkar nu när jag testar mot android telefon!!
+- [x] TESTA Andriod studio, se till att live backend funkar mot android??!! via env filen och bygga variabeln mot live backend!
+- [x] fixa så man får notiser i och utanför appen när något händer, tex en kommentar eller gilla markering, BÅDE webb och mobil
 
 
 
