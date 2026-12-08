@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { FiPlay, FiPause, FiRotateCcw } from "react-icons/fi";
+import { Capacitor } from "@capacitor/core";
+import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import api from "../../api/axios";
 
 const REST_PRESETS = [
@@ -35,6 +37,36 @@ const normalizeExercisesForView = (workout) => {
     }));
 };
 
+// Gemensam haptik-hjälpare: använder Capacitor Haptics i Android/iOS-appen
+// och faller tillbaka till navigator.vibrate() i vanliga webbläsare
+const triggerHaptic = async (type) => {
+    try {
+        if (Capacitor.isNativePlatform()) {
+            if (type === "setComplete") {
+                await Haptics.impact({ style: ImpactStyle.Medium });
+            } else if (type === "restComplete") {
+                await Haptics.notification({ type: NotificationType.Success });
+                // Extra vibration (400 ms) på Android som komplement för att verkligen kännas
+                await Haptics.vibrate({ duration: 400 });
+            }
+            return;
+        }
+
+        // Webb-fallback (fungerar på Android Chrome, ignoreras tyst på iOS Safari)
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+            if (type === "stop") {
+                navigator.vibrate(0);
+            } else if (type === "setComplete") {
+                navigator.vibrate(90);
+            } else if (type === "restComplete") {
+                navigator.vibrate([250, 120, 250]);
+            }
+        }
+    } catch {
+        // Ignorera om enheten eller webbläsaren blockerar haptik/vibration
+    }
+};
+
 function WorkoutCard({
     workout,
     currentUser,
@@ -55,12 +87,14 @@ function WorkoutCard({
     const [isRestRunning, setIsRestRunning] = useState(false);
     const [isRestComplete, setIsRestComplete] = useState(false);
 
-    // Håller koll på om en aktiv nedräkning pågått så ljud + popup bara triggas när tiden går ut
+    // Håller koll på om en aktiv nedräkning pågått så ljud + vibration bara triggas när tiden går ut
     const wasRestRunningRef = useRef(false);
     // Återanvändbar AudioContext som låses upp vid knapptryck för att funka vid automatisk nedräkning
     const audioCtxRef = useRef(null);
+    // Intervall-ref för upprepat alarm tills användaren kvitterar
+    const alertIntervalRef = useRef(null);
 
-    const unlockAudioContext = async () => {
+    const unlockAudioContext = useCallback(async () => {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
@@ -84,9 +118,9 @@ function WorkoutCard({
         } catch {
             return null;
         }
-    };
+    }, []);
 
-    const playRestCompleteSound = async (ctx) => {
+    const playRestCompleteSound = useCallback(async (ctx) => {
         try {
             const targetCtx = ctx || audioCtxRef.current;
             if (!targetCtx || targetCtx.state === "closed") return;
@@ -96,33 +130,43 @@ function WorkoutCard({
             }
 
             const now = targetCtx.currentTime;
-            [880, 1174.66].forEach((freq, idx) => {
+            // Tre distinkta toner så det hörs tydligare även med musik i lurarna
+            [880, 1174.66, 1318.51].forEach((freq, idx) => {
                 const osc = targetCtx.createOscillator();
                 const gain = targetCtx.createGain();
-                const startAt = now + idx * 0.16;
+                const startAt = now + idx * 0.13;
 
                 osc.type = "sine";
                 osc.frequency.setValueAtTime(freq, startAt);
 
-                gain.gain.setValueAtTime(0.18, startAt);
-                gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.16);
+                gain.gain.setValueAtTime(0.3, startAt);
+                gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.13);
 
                 osc.connect(gain);
                 gain.connect(targetCtx.destination);
 
                 osc.start(startAt);
-                osc.stop(startAt + 0.17);
+                osc.stop(startAt + 0.14);
             });
         } catch {
             // Ignorera om webbläsaren blockerar ljud
         }
-    };
+    }, []);
+
+    const stopRestAlertLoop = useCallback(() => {
+        if (alertIntervalRef.current) {
+            clearInterval(alertIntervalRef.current);
+            alertIntervalRef.current = null;
+        }
+        void triggerHaptic("stop");
+    }, []);
 
     useEffect(() => {
         return () => {
+            stopRestAlertLoop();
             audioCtxRef.current?.close();
         };
-    }, []);
+    }, [stopRestAlertLoop]);
 
     useEffect(() => {
         setExercises(normalizeExercisesForView(workout));
@@ -150,7 +194,7 @@ function WorkoutCard({
         return () => clearInterval(interval);
     }, [isRestRunning, restSecondsLeft]);
 
-    // När timern går från aktiv nedräkning till 0: spela ljud och visa popup-rutan
+    // När timern går från aktiv nedräkning till 0: aktivera kvitteringsläge
     useEffect(() => {
         if (isRestRunning) {
             wasRestRunningRef.current = true;
@@ -160,12 +204,32 @@ function WorkoutCard({
         if (wasRestRunningRef.current && restSecondsLeft === 0) {
             wasRestRunningRef.current = false;
             setIsRestComplete(true);
-            void playRestCompleteSound(audioCtxRef.current);
         }
     }, [isRestRunning, restSecondsLeft]);
 
+    // Upprepa ljud + native haptik/vibration var 1.6s tills användaren klickar på "Got it"
+    useEffect(() => {
+        if (!isRestComplete || isCardio) {
+            stopRestAlertLoop();
+            return;
+        }
+
+        const fireAlert = () => {
+            void playRestCompleteSound(audioCtxRef.current);
+            void triggerHaptic("restComplete");
+        };
+
+        fireAlert();
+        alertIntervalRef.current = setInterval(fireAlert, 1600);
+
+        return () => {
+            stopRestAlertLoop();
+        };
+    }, [isRestComplete, isCardio, playRestCompleteSound, stopRestAlertLoop]);
+
     const startRestTimer = (seconds = selectedRestPreset) => {
         void unlockAudioContext();
+        stopRestAlertLoop();
         const cleanSec = Math.max(5, Number(seconds) || 60);
         setIsRestComplete(false);
         setSelectedRestPreset(cleanSec);
@@ -175,6 +239,7 @@ function WorkoutCard({
 
     const adjustRestTimer = (deltaSeconds) => {
         void unlockAudioContext();
+        stopRestAlertLoop();
         setIsRestComplete(false);
         setRestSecondsLeft((prev) => {
             const next = Math.max(0, prev + deltaSeconds);
@@ -185,6 +250,7 @@ function WorkoutCard({
 
     const clearRestTimer = () => {
         wasRestRunningRef.current = false;
+        stopRestAlertLoop();
         setIsRestRunning(false);
         setIsRestComplete(false);
         setRestSecondsLeft(0);
@@ -192,6 +258,7 @@ function WorkoutCard({
 
     const acknowledgeRestComplete = () => {
         wasRestRunningRef.current = false;
+        stopRestAlertLoop();
         setIsRestComplete(false);
         setRestSecondsLeft(0);
     };
@@ -232,13 +299,25 @@ function WorkoutCard({
     };
 
     const toggleSetComplete = (exerciseIndex, setIndex) => {
+        // Lås upp AudioContext tidigt vid användarinteraktion så framtida timer-ljud funkar pålitligt
+        void unlockAudioContext();
+
+        let markingAsDone = false;
         const updatedExercises = exercises.map((exercise, exIdx) => {
             if (exIdx !== exerciseIndex) return exercise;
-            const updatedSets = (exercise.sets || []).map((set, sIdx) =>
-                sIdx === setIndex ? { ...set, completed: !set.completed } : set
-            );
+            const updatedSets = (exercise.sets || []).map((set, sIdx) => {
+                if (sIdx !== setIndex) return set;
+                const nextCompleted = !set.completed;
+                if (nextCompleted) markingAsDone = true;
+                return { ...set, completed: nextCompleted };
+            });
             return { ...exercise, sets: updatedSets };
         });
+
+        // Taktil haptik när ett set bockas av som klart
+        if (markingAsDone) {
+            void triggerHaptic("setComplete");
+        }
 
         updateExercisesState(updatedExercises);
         autoSaveWorkout(updatedExercises);
@@ -321,8 +400,9 @@ function WorkoutCard({
                                     Rest Timer
                                 </span>
                                 <span
-                                    className={`text-lg font-bold tabular-nums ${restSecondsLeft > 0 ? "text-zinc-900" : "text-zinc-500"
-                                        }`}
+                                    className={`text-lg font-bold tabular-nums ${
+                                        restSecondsLeft > 0 ? "text-zinc-900" : "text-zinc-500"
+                                    }`}
                                 >
                                     {formatDuration(restSecondsLeft)}
                                 </span>
@@ -334,10 +414,11 @@ function WorkoutCard({
                                         key={preset.seconds}
                                         type="button"
                                         onClick={() => startRestTimer(preset.seconds)}
-                                        className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${selectedRestPreset === preset.seconds && restSecondsLeft > 0
+                                        className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
+                                            selectedRestPreset === preset.seconds && restSecondsLeft > 0
                                                 ? "bg-zinc-900 text-white"
                                                 : "bg-white hover:bg-zinc-100 text-zinc-700 border border-zinc-200"
-                                            }`}
+                                        }`}
                                     >
                                         {preset.label}
                                     </button>
@@ -490,10 +571,11 @@ function WorkoutCard({
                                     <button
                                         type="button"
                                         onClick={() => toggleSetComplete(exIdx, setIdx)}
-                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${set.completed
+                                        className={`shrink-0 px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold text-[11px] sm:text-xs cursor-pointer transition-all active:scale-95 ${
+                                            set.completed
                                                 ? "bg-emerald-500 text-white shadow-xs"
                                                 : "bg-zinc-200 hover:bg-zinc-300 text-zinc-700"
-                                            }`}
+                                        }`}
                                     >
                                         {set.completed ? "Done ✓" : "Check"}
                                     </button>

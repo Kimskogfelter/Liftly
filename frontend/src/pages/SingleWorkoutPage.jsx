@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { IoClose } from "react-icons/io5";
 import { LuDumbbell, LuTimer } from "react-icons/lu";
+import { FiRotateCcw } from "react-icons/fi";
 import api from "../api/axios";
 import WorkoutCard from "../components/workouts/WorkoutCard";
 import ShareWorkoutModal from "../components/workouts/ShareWorkoutModal";
@@ -66,6 +67,11 @@ function SingleWorkoutPage({ currentUser }) {
 
         return () => clearInterval(interval);
     }, [workout, isTimerPaused, showSummaryModal]);
+
+    const handleResetSessionTimer = () => {
+        setElapsedSeconds(0);
+        setIsTimerPaused(false);
+    };
 
     // Räkna ut total vikt (kgs * reps) på slutförda set
     const completedVolume = liveExercises.reduce((total, exercise) => {
@@ -169,17 +175,26 @@ function SingleWorkoutPage({ currentUser }) {
 
                         {/* Kompakt passtimer-pill för styrkepass */}
                         {!isCardio && (
-                            <div className="inline-flex items-center gap-2 mt-3 px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
-                                <LuTimer size={13} className="text-zinc-500" />
+                            <div className="inline-flex items-center gap-2.5 mt-3 px-3.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
+                                <LuTimer size={13} className="text-zinc-500 shrink-0" />
                                 <span className="tabular-nums font-semibold">
                                     {formatDuration(elapsedSeconds)}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setIsTimerPaused((prev) => !prev)}
-                                    className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 underline ml-1 cursor-pointer"
+                                    className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 underline cursor-pointer py-0.5"
                                 >
                                     {isTimerPaused ? "Resume" : "Pause"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleResetSessionTimer}
+                                    className="inline-flex items-center justify-center p-1.5 -mr-1 rounded-full text-zinc-400 hover:text-zinc-800 hover:bg-zinc-200/60 transition-colors cursor-pointer"
+                                    title="Reset session timer"
+                                    aria-label="Reset session timer"
+                                >
+                                    <FiRotateCcw size={12} />
                                 </button>
                             </div>
                         )}
@@ -193,10 +208,7 @@ function SingleWorkoutPage({ currentUser }) {
                             sessionSeconds={elapsedSeconds}
                             isSessionPaused={isTimerPaused}
                             onToggleSessionPause={() => setIsTimerPaused((prev) => !prev)}
-                            onResetSessionTimer={() => {
-                                setElapsedSeconds(0);
-                                setIsTimerPaused(false);
-                            }}
+                            onResetSessionTimer={handleResetSessionTimer}
                         />
 
                         <button
