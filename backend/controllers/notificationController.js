@@ -44,6 +44,14 @@ export const markAsRead = async (req, res, next) => {
         notification.read = true;
         await notification.save();
 
+        // Skicka uppdatering till användarens alla aktiva Socket.IO-anslutningar
+        const io = req.app.get("io");
+        if (io) {
+            io.to(req.user.id.toString()).emit("notification:read", {
+                notificationId: notification._id.toString(),
+            });
+        }
+
         return res.status(200).json({ message: "Notification marked as read", notification });
 
     } catch (error) {
@@ -61,6 +69,12 @@ export const markAllAsRead = async (req, res, next) => {
             { recipient: req.user.id, read: false },
             { $set: { read: true } }
         );
+
+        // Skicka "mark all as read" till användarens alla aktiva Socket.IO-anslutningar
+        const io = req.app.get("io");
+        if (io) {
+            io.to(req.user.id.toString()).emit("notification:readAll");
+        }
 
         return res.status(200).json({ message: "All notifications marked as read" });
 

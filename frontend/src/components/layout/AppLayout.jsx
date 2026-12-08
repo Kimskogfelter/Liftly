@@ -53,10 +53,30 @@ function AppLayout({ currentUser, setCurrentUser }) {
             setUnreadCount((prev) => prev + 1);
         };
 
+        const handleNotificationRead = ({ notificationId }) => {
+            if (!notificationId) return;
+            setNotifications((prev) => {
+                const updated = prev.map((n) =>
+                    String(n._id) === String(notificationId) ? { ...n, read: true } : n
+                );
+                setUnreadCount(updated.filter((n) => !n.read).length);
+                return updated;
+            });
+        };
+
+        const handleNotificationReadAll = () => {
+            setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+            setUnreadCount(0);
+        };
+
         socket.on("newNotification", handleNewNotification);
+        socket.on("notification:read", handleNotificationRead);
+        socket.on("notification:readAll", handleNotificationReadAll);
 
         return () => {
             socket.off("newNotification", handleNewNotification);
+            socket.off("notification:read", handleNotificationRead);
+            socket.off("notification:readAll", handleNotificationReadAll);
         };
     }, [currentUser]);
 

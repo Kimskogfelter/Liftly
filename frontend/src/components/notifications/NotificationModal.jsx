@@ -25,10 +25,13 @@ function NotificationModal({ currentUser, notifications, setNotifications, unrea
         if (!notif.read) {
             try {
                 await api.put(`/notifications/${notif._id}/read`);
-                setNotifications(prev =>
-                    prev.map(n => n._id === notif._id ? { ...n, read: true } : n)
-                );
-                setUnreadCount(prev => Math.max(0, prev - 1));
+                setNotifications(prev => {
+                    const updated = prev.map(n =>
+                        String(n._id) === String(notif._id) ? { ...n, read: true } : n
+                    );
+                    setUnreadCount(updated.filter(n => !n.read).length);
+                    return updated;
+                });
             } catch (err) {
                 console.log("Kunde inte markera notis som läst", err);
             }
