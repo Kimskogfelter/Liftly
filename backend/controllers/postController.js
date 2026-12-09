@@ -633,7 +633,13 @@ export const likePost = async (req, res, next) => {
                     postOwner.pushTokens,
                     'Liftly',
                     `${likerName} liked your post!`,
-                    { postId: postId.toString() }
+                    {
+                        type: "like",
+                        route: `/posts/${postId.toString()}`,
+                        postId: postId.toString(),
+                        userId: req.user.id.toString(),
+                        notificationId: newNotification._id.toString(),
+                    }
                 );
             }
         }

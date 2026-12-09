@@ -86,7 +86,13 @@ export const createComment = async (req, res, next) => {
                     postOwner.pushTokens,
                     'Liftly',
                     `${commenterName} commented on your post!`,
-                    { postId: postId.toString() }
+                    {
+                        type: "comment",
+                        route: `/posts/${postId.toString()}`,
+                        postId: postId.toString(),
+                        commentId: newComment._id.toString(),
+                        notificationId: newNotification._id.toString(),
+                    }
                 );
             }
         }
@@ -288,7 +294,14 @@ export const replyComment = async (req, res, next) => {
                     commentOwner.pushTokens,
                     'Liftly',
                     `${replierName} replied to your comment!`,
-                    { postId: comment.post.toString() }
+                    {
+                        type: "reply",
+                        route: `/posts/${comment.post.toString()}`,
+                        postId: comment.post.toString(),
+                        commentId: comment._id.toString(),
+                        ...(addedReply?._id ? { replyId: addedReply._id.toString() } : {}),
+                        notificationId: newNotification._id.toString(),
+                    }
                 );
             }
         }

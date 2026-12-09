@@ -4,13 +4,6 @@
 
 ## ⏳ PÅGÅENDE
 
-
-- [ ] **Push-notiser – direktnavigering vid klick (deep linking)**
-  - Skicka med mål-rutt/ID i push-notisens `data`-payload från backend (t.ex. `route: "/posts/:postId"`, `postId`, ev. `commentId` eller profil-rutt).
-  - Lyssna på `pushNotificationActionPerformed` (och `localNotificationActionPerformed` vid behov) i Capacitor-klienten.
-  - Spara destinationen vid kallstart (när appen var helt stängd) och navigera automatiskt via React Router så fort appen mountats.
-  - Verifiera på Android (låsskärm & notisfält) att klick på notis öppnar rätt inlägg/kommentar direkt i stället för startsidan.
-
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
 
 
@@ -100,7 +93,11 @@
 - [x] TESTA Andriod studio, se till att live backend funkar mot android??!! via env filen och bygga variabeln mot live backend!
 - [x] fixa så man får notiser i och utanför appen när något händer, tex en kommentar eller gilla markering, BÅDE webb och mobil
 - [x] Synka läst-status på notiser mellan mobil och webb (uppdatera via Socket.IO)
-
+- [x] **Push-notiser – direktnavigering vid klick (deep linking)**
+  - Skicka med mål-rutt, ID:n (`postId`, `commentId`, `replyId`, `userId`) och `notificationId` i push-notisens `data`-payload från backend.
+  - Lyssna på `pushNotificationActionPerformed` i Capacitor-klienten (`pushNavigation.js`).
+  - Spara destinationen vid kallstart (när appen var helt stängd), navigera automatiskt via React Router så fort appen mountats och markera notisen som läst i appen.
+  - Verifierat på Android (bakgrund & kallstart från notisfält) att klick på notis öppnar rätt inlägg/kommentar eller profil direkt i stället för startsidan.
 
 
 ### Apple store krav klara

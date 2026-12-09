@@ -580,7 +580,12 @@ export const followUser = async (req, res, next) => {
                     targetUser.pushTokens,
                     'Liftly',
                     `${followerName} started following you!`,
-                    { profileId: loggedInUserId.toString() }
+                    {
+                        type: "follow",
+                        route: `/users/${loggedInUserId.toString()}`,
+                        userId: loggedInUserId.toString(),
+                        notificationId: newNotification._id.toString(),
+                    }
                 );
             }
         }

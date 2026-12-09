@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -20,7 +20,50 @@ import CalendarPage from './pages/CalendarPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import { registerPushToken } from './functions/user/registerPushToken';
+import {
+  initPushActionListener,
+  getPendingPushDestination,
+  clearPendingPushDestination,
+  subscribePendingPushDestination,
+} from './functions/user/pushNavigation';
 import api from './api/axios';
+
+function PushNavigationHandler({ currentUser }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const flushDestination = (incoming) => {
+      const pending = incoming || getPendingPushDestination();
+      if (!pending?.route) return;
+
+      clearPendingPushDestination();
+
+      if (pending.notificationId) {
+        api.put(`/notifications/${pending.notificationId}/read`).catch((err) => {
+          console.log("Kunde inte markera push-notis som läst", err);
+        });
+      }
+
+      const currentFullPath = `${location.pathname}${location.search}`;
+      if (currentFullPath !== pending.route) {
+        navigate(pending.route);
+      }
+    };
+
+    flushDestination();
+
+    const unsubscribe = subscribePendingPushDestination((newDestination) => {
+      flushDestination(newDestination);
+    });
+
+    return unsubscribe;
+  }, [currentUser, location.pathname, location.search, navigate]);
+
+  return null;
+}
 
 function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -31,7 +74,10 @@ function App() {
     }
   });
 
-  // Synka state om interceptorn loggar ut användaren
+  useEffect(() => {
+    initPushActionListener();
+  }, []);
+
   useEffect(() => {
     const handleLoggedOut = () => {
       setCurrentUser(null);
@@ -41,7 +87,6 @@ function App() {
     return () => window.removeEventListener("userLoggedOut", handleLoggedOut);
   }, []);
 
-  // Kontrollera om sparad token fortfarande är giltig vid uppstart
   useEffect(() => {
     const verifyToken = async () => {
       let storedUser = null;
@@ -75,6 +120,7 @@ function App() {
 
   return (
     <Router>
+      <PushNavigationHandler currentUser={currentUser} />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<Navigate to="/home" />} />
