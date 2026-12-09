@@ -313,7 +313,10 @@ function SingleWorkoutPage({ currentUser }) {
                         <div className="flex items-center gap-2.5">
                             <button
                                 type="button"
-                                onClick={() => setShowShareModal(true)}
+                                onClick={() => {
+                                    setShowSummaryModal(false);
+                                    setShowShareModal(true);
+                                }}
                                 className="flex-1 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 text-white font-semibold rounded-xl transition-colors cursor-pointer text-xs"
                             >
                                 Share Session

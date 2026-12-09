@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import api from "../../api/axios";
 import { IoClose } from "react-icons/io5";
+import PostWorkoutShare from "../posts/PostWorkoutShare";
 
 const formatFallbackDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
@@ -19,7 +20,6 @@ function ShareWorkoutModal({ workoutData, onClose, onShared }) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
 
-    const isCardio = workoutData?.type === "cardio";
     const resolvedDuration =
         workoutData?.durationFormatted ||
         (typeof workoutData?.durationSeconds === "number"
@@ -64,7 +64,7 @@ function ShareWorkoutModal({ workoutData, onClose, onShared }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 overflow-y-auto font-sans"
+            className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 overflow-y-auto font-sans bg-black/40 backdrop-blur-md"
             onClick={onClose}
         >
             <div
@@ -96,51 +96,8 @@ function ShareWorkoutModal({ workoutData, onClose, onShared }) {
                         className="w-full h-20 text-xs text-gray-800 border border-zinc-200 rounded-lg p-3 resize-none focus:outline-none focus:border-zinc-400 bg-gray-50/30"
                     ></textarea>
 
-                    {/* Förhandsgranskning av slutfört pass */}
-                    <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3.5 text-gray-800 text-xs">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="font-bold text-zinc-900">{workoutData?.title}</span>
-                            {workoutData?.date && (
-                                <span className="text-[10px] font-medium text-zinc-400">
-                                    {workoutData.date}
-                                </span>
-                            )}
-                        </div>
-
-                        {isCardio ? (
-                            <div className="bg-white border border-zinc-200/80 rounded-lg p-3">
-                                <p className="text-[10px] font-semibold text-zinc-400">Session time</p>
-                                <div className="flex items-baseline gap-1.5 mt-0.5">
-                                    <p className="text-xl font-bold text-zinc-900 tabular-nums">
-                                        {resolvedDuration || "00:00"}
-                                    </p>
-                                    {Number(workoutData?.plannedMinutes) > 0 && (
-                                        <span className="text-[11px] font-semibold text-zinc-400">
-                                            / {workoutData.plannedMinutes} min goal
-                                        </span>
-                                    )}
-                                </div>
-                                <p className="text-[11px] text-zinc-500 mt-1">
-                                    {Number(workoutData?.totalDistance) > 0
-                                        ? `${workoutData.totalDistance} km · `
-                                        : ""}
-                                    {workoutData?.completedActivitiesCount ?? workoutData?.completedSetsCount ?? 0}/
-                                    {workoutData?.exercisesCount ?? workoutData?.totalSetsCount ?? 0} activities done
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="bg-white border border-zinc-200/80 rounded-lg p-3">
-                                <p className="text-[10px] font-semibold text-zinc-400">Total weight lifted</p>
-                                <p className="text-xl font-bold text-zinc-900 mt-0.5">
-                                    {Number(workoutData?.totalVolume || 0).toLocaleString()} kg
-                                </p>
-                                <p className="text-[11px] text-zinc-500 mt-1">
-                                    {workoutData?.exercisesCount ?? 0} exercises · {workoutData?.completedSetsCount ?? 0}/{workoutData?.totalSetsCount ?? 0} sets completed
-                                    {resolvedDuration ? ` · ${resolvedDuration}` : ""}
-                                </p>
-                            </div>
-                        )}
-                    </div>
+                    {/* Förhandsgranskning matchar kortet i flödet */}
+                    <PostWorkoutShare workoutShare={payloadToShare} />
 
                     {error && (
                         <div className="bg-red-50 text-red-600 text-[11px] p-2.5 rounded-lg font-medium border border-red-100">
