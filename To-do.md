@@ -6,6 +6,11 @@
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
 
+- [ ] **Dela skapade träningspass (Workout Templates)**
+  - **Opt-in delning:** Skapade pass förblir privata som standard, men användaren kan välja att dela ett pass i ett inlägg (med övningar, set, reps och ev. vila).
+  - **Kort i flödet:** Visa en förhandsvisning av passets upplägg i inlägget (likt recept- och passlogg-korten).
+  - **Spara till egna pass:** Lägg till en *"Save to my workouts"*-knapp på delade passmallar som klonar passet till den inloggade användarens egna träningspass.
+
 - [ ] **Blockera användare (Apple App Store Guideline 1.2 – UGC)**
   - **Backend (`User`-modell & endpoints):** Lägg till `blockedUsers`-array på `User`, samt `POST /api/users/:userId/block` (som även rensar ömsesidiga follows) och `DELETE /api/users/:userId/unblock` + `GET /api/users/blocked`.
   - **Flödesfiltrering:** Filtrera bort inlägg och kommentarer från blockerade användare i flödet (`getPosts`, `getFollowingPosts`, `getCategoryPosts`, `getHashtagPosts`, sökning m.m.).
