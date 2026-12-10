@@ -14,10 +14,6 @@
   - **Kort i flödet:** Visa en förhandsvisning av passets upplägg i inlägget (likt recept- och passlogg-korten).
   - **Spara till egna pass:** Lägg till en *"Save to my workouts"*-knapp på delade passmallar som klonar passet till den inloggade användarens egna träningspass (rensa gamla `_id`:n vid kloning).
 
-- [ ] **Blockera användare (Apple App Store Guideline 1.2 – UGC)**
-  - **Backend (`User`-modell & endpoints):** Lägg till `blockedUsers`-array på `User`, samt `POST /api/users/:userId/block` (som även rensar ömsesidiga follows) och `DELETE /api/users/:userId/unblock` + `GET /api/users/blocked`.
-  - **Flödesfiltrering:** Filtrera bort inlägg och kommentarer från blockerade användare i flödet (`getPosts`, `getFollowingPosts`, `getCategoryPosts`, `getHashtagPosts`, sökning m.m.).
-  - **Frontend UI:** Lägg till *Block user* i trepunktsmenyn (`...`) på `PostCard` och på `ProfilePage` (bredvid *Report*), dölj användarens inlägg direkt i state vid blockering samt lägg till en hanteringslista för blockerade användare i inställningarna.
 
 
 - [ ] Checklista för att stoppa skräp användare:
@@ -111,6 +107,10 @@
   - Lyssna på `pushNotificationActionPerformed` i Capacitor-klienten (`pushNavigation.js`).
   - Spara destinationen vid kallstart (när appen var helt stängd), navigera automatiskt via React Router så fort appen mountats och markera notisen som läst i appen.
   - Verifierat på Android (bakgrund & kallstart från notisfält) att klick på notis öppnar rätt inlägg/kommentar eller profil direkt i stället för startsidan.
+- [x] **Blockera användare (Apple App Store Guideline 1.2 – UGC)**
+  - **Backend (`User`-modell & endpoints):** Lägg till `blockedUsers`-array på `User`, samt `POST /api/users/:userId/block` (som även rensar ömsesidiga follows) och `DELETE /api/users/:userId/unblock` + `GET /api/users/blocked`.
+  - **Flödesfiltrering:** Filtrera bort inlägg och kommentarer från blockerade användare i flödet (`getPosts`, `getFollowingPosts`, `getCategoryPosts`, `getHashtagPosts`, sökning m.m.).
+  - **Frontend UI:** Lägg till *Block user* i trepunktsmenyn (`...`) på `PostCard` och på `ProfilePage` (bredvid *Report*), dölj användarens inlägg direkt i state vid blockering samt lägg till en hanteringslista för blockerade användare i inställningarna.
 
 
 ### Apple store krav klara

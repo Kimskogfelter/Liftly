@@ -1,6 +1,7 @@
 import { useState, useEffect, React, useRef, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../api/axios";
+import { getSocket } from "../api/socket";
 import ProfileImage from "../components/users/ProfileImage";
 import EditProfileImage from "../components/users/EditProfileImage";
 import EditProfileModal from "../components/users/EditProfileModal";
@@ -16,6 +17,7 @@ import { FiSettings, FiMoreHorizontal } from "react-icons/fi";
 function ProfilePage({ currentUser, setCurrentUser }) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [profileUnavailable, setProfileUnavailable] = useState(false);
   const { userId } = useParams();
 
   const [targetUser, setTargetUser] = useState(null);
@@ -49,6 +51,10 @@ function ProfilePage({ currentUser, setCurrentUser }) {
     targetUser?._id && myId && String(targetUser._id) === myId
   );
 
+  const isTargetBlocked = Boolean(
+    currentUser?.blockedUsers?.some((id) => String(id) === String(userId))
+  );
+
   // Skickar utloggade användare till /login vid kontokrävande klick
   const requireAuth = (action) => {
     if (!isAuthenticated) {
@@ -60,12 +66,21 @@ function ProfilePage({ currentUser, setCurrentUser }) {
 
   // 1. Hämtar användarinformation för profilen som visas
   const getUserInfo = async () => {
+    setProfileUnavailable(false);
+    setError("");
     try {
       const response = await api.get(`/users/${userId}`);
       setTargetUser(response.data.user);
     } catch (err) {
-      const errorResponse = err.response?.data;
-      setError(errorResponse?.message || "User info could not be fetched.");
+      const status = err.response?.status;
+      if (status === 403 || status === 404) {
+        setTargetUser(null);
+        setPosts([]);
+        setProfileUnavailable(true);
+      } else {
+        const errorResponse = err.response?.data;
+        setError(errorResponse?.message || "User info could not be fetched.");
+      }
     }
   };
 
@@ -81,7 +96,13 @@ function ProfilePage({ currentUser, setCurrentUser }) {
       setPosts((prev) => (isInitialLoad ? userPosts : [...prev, ...userPosts]));
       setHasMorePosts(hasMore);
     } catch (err) {
-      if (err.response?.status !== 404) {
+      const status = err.response?.status;
+      if (status === 403) {
+        setTargetUser(null);
+        setPosts([]);
+        setHasMorePosts(false);
+        setProfileUnavailable(true);
+      } else if (status !== 404) {
         setError("Posts could not be fetched.");
       } else {
         setHasMorePosts(false);
@@ -105,6 +126,28 @@ function ProfilePage({ currentUser, setCurrentUser }) {
       fetchUserPosts(page, false);
     }
   }, [page]);
+
+  // Realtidslyssnare: om profilägaren blockerar besökaren medan hen står på profilen
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket || !userId) return;
+
+    const handleUserBlocked = (payload) => {
+      const blockerId = String(payload?.byUserId || "");
+      if (blockerId && blockerId === String(userId)) {
+        setTargetUser(null);
+        setPosts([]);
+        setShowUserMenu(false);
+        setFollowModalType(null);
+        setProfileUnavailable(true);
+      }
+    };
+
+    socket.on("user:blocked", handleUserBlocked);
+    return () => {
+      socket.off("user:blocked", handleUserBlocked);
+    };
+  }, [userId]);
 
   // IntersectionObserver för oändlig scroll på sista inlägget
   const lastPostElementRef = useCallback(
@@ -133,9 +176,10 @@ function ProfilePage({ currentUser, setCurrentUser }) {
     setPosts(posts.filter((post) => post._id !== postId));
   };
 
-  // Växlar följ/avfölj (kräver inloggning)
+  // Växlar följ/avfölj (kräver inloggning och blockeringsspärr)
   const handleFollowClick = () => {
     requireAuth(() => {
+      if (isTargetBlocked) return;
       handleFollowUserToggle(
         targetUser,
         setTargetUser,
@@ -152,6 +196,54 @@ function ProfilePage({ currentUser, setCurrentUser }) {
       setShowUserMenu(true);
     });
   };
+
+  // Uppdaterar profilens inlägg och följarstatus direkt vid blockering/avblockering
+  const handleUserBlockSuccess = (blockedUserId, isNowBlocked) => {
+    if (isNowBlocked) {
+      setPosts([]);
+      setHasMorePosts(false);
+      setTargetUser((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          followers: (prev.followers || []).filter(
+            (item) => String(typeof item === "object" ? item._id || item.id : item) !== myId
+          ),
+          following: (prev.following || []).filter(
+            (item) => String(typeof item === "object" ? item._id || item.id : item) !== myId
+          ),
+        };
+      });
+    } else {
+      // Om användaren avblockeras direkt från profilsidan hämtar vi inläggen igen
+      setPage(1);
+      setHasMorePosts(true);
+      fetchUserPosts(1, true);
+    }
+  };
+
+  // Visar tydligt stoppmeddelande om profilen är blockerad eller inte tillgänglig
+  if (profileUnavailable) {
+    return (
+      <section className="flex-1 md:px-6 max-w-4xl mx-auto font-sans text-gray-800 pt-16 xl:pt-6">
+        <div className="w-full max-w-md mx-auto bg-white p-8 rounded-xl border border-gray-100 text-center mt-6">
+          <h2 className="text-base font-bold text-gray-900">
+            Profile is not available
+          </h2>
+          <p className="text-xs text-gray-500 mt-1.5">
+            This account may have been removed or is unavailable to you.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="mt-5 px-4 py-2 text-xs font-semibold rounded-md bg-black hover:bg-zinc-800 text-white transition-colors cursor-pointer"
+          >
+            Back to Home
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="flex-1 md:px-6 max-w-4xl mx-auto font-sans text-gray-800 pt-16 xl:pt-6">
@@ -187,7 +279,9 @@ function ProfilePage({ currentUser, setCurrentUser }) {
           <UserActionsMenu
             targetUser={targetUser}
             currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
             closeMenu={() => setShowUserMenu(false)}
+            onBlockSuccess={handleUserBlockSuccess}
           />
         )}
 
@@ -241,7 +335,7 @@ function ProfilePage({ currentUser, setCurrentUser }) {
           </div>
         </div>
 
-        {/* Knapp-rad: "Edit profile" för egen profil eller "Follow"/"Following" för andra */}
+        {/* Knapp-rad: "Edit profile" för egen profil, utgråad "Blocked" eller "Follow"/"Following" för andra */}
         <div className="mt-4 w-full">
           {isOwnProfile ? (
             <button
@@ -250,6 +344,14 @@ function ProfilePage({ currentUser, setCurrentUser }) {
               className="w-full py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer bg-gray-100 hover:bg-gray-200 text-black border border-gray-300/80 shadow-xs"
             >
               Edit profile
+            </button>
+          ) : isTargetBlocked ? (
+            <button
+              type="button"
+              disabled
+              className="w-full py-1.5 text-xs font-semibold rounded-md bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed"
+            >
+              Blocked
             </button>
           ) : (
             <button
@@ -316,17 +418,26 @@ function ProfilePage({ currentUser, setCurrentUser }) {
 
       {/* Användarens inläggsflöde */}
       <div>
-        <PostFeed
-          posts={posts}
-          currentUser={currentUser}
-          setCurrentUser={setCurrentUser}
-          handleEditPost={handleEditPost}
-          handleDeletePost={handleDeletePost}
-          layout="grid-3x3"
-          lastPostElementRef={lastPostElementRef}
-          loadingMorePosts={loadingMorePosts}
-          hasMorePosts={hasMorePosts}
-        />
+        {isTargetBlocked ? (
+          <div className="max-w-md mx-auto text-center py-10 px-4 bg-gray-50 rounded-xl border border-gray-100">
+            <p className="text-sm font-semibold text-gray-800">You have blocked @{targetUser?.username}</p>
+            <p className="text-xs text-gray-500 mt-1">
+              Unblock this user from the menu (•••) above or in Settings to see their posts again.
+            </p>
+          </div>
+        ) : (
+          <PostFeed
+            posts={posts}
+            currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
+            handleEditPost={handleEditPost}
+            handleDeletePost={handleDeletePost}
+            layout="grid-3x3"
+            lastPostElementRef={lastPostElementRef}
+            loadingMorePosts={loadingMorePosts}
+            hasMorePosts={hasMorePosts}
+          />
+        )}
       </div>
 
       <FollowModal

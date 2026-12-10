@@ -14,6 +14,7 @@ const userSchema = new mongoose.Schema({
     profileImage: { type: String, default: "https://res.cloudinary.com/dn3kezspn/image/upload/v1794221789/Liftly_profile_avatar_image_k0znsa.png" },
     followers: [{ type: Schema.Types.ObjectId, ref: "User" }],
     following: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    blockedUsers: [{ type: Schema.Types.ObjectId, ref: "User", default: [] }],
     savedPosts: [{ type: Schema.Types.ObjectId, ref: "Post" }],
     posts: [{ type: Schema.Types.ObjectId, ref: "Post" }],
     isVerified: { type: Boolean, default: false },

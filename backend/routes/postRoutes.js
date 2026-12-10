@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { createPost, getPost, getPosts, getUserPosts, getFollowingPosts, getCategoryPosts, getHashtagPosts, savePost, unsavePost, likePost, unlikePost, reportPost, updatePost, deletePost } from '../controllers/postController.js';
 import { createComment, getComment, getComments, replyComment,  likeComment, unlikeComment, likeCommentReply, unlikeCommentReply, deleteComment, deleteCommentReply } from '../controllers/commentController.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/authMiddleware.js';
 import { upload } from '../middleware/cloudinaryUpload.js'
 
 // create router
@@ -10,11 +10,11 @@ export const postRouter = Router();
 
 // ---------------------------- post routes SUBROUTES --------------------------- 
 postRouter.post('/create', authMiddleware, upload.array("media", 10), createPost)
-postRouter.get('/users/:userId', getUserPosts); // Public route so logged-out visitors can view a user's posts on shared profile links (no authMiddleware)
+postRouter.get('/users/:userId', optionalAuthMiddleware, getUserPosts); // Public route so logged-out visitors can view a user's posts on shared profile links (no authMiddleware)
 postRouter.get('/following',authMiddleware, getFollowingPosts)
 postRouter.get('/category',authMiddleware, getCategoryPosts)
 postRouter.get('/hashtag',authMiddleware, getHashtagPosts)
-postRouter.get('/', getPosts) // Public route so home page can fetch and display all posts for visitors
+postRouter.get('/', optionalAuthMiddleware, getPosts); // Public route so home page can fetch and display all posts for visitors
 
 postRouter.post('/:postId/save', authMiddleware, savePost)
 postRouter.delete('/:postId/unsave', authMiddleware, unsavePost)
@@ -45,5 +45,5 @@ postRouter.delete('/comments/:commentId/replies/:replyId/unlike', authMiddleware
 
 // ---------------------------- post routes GENERIC ---------------------------
 
-postRouter.get('/:postId', getPost) // Public route so logged-out visitors can view shared single-post links (no authMiddleware)
+postRouter.get('/:postId', optionalAuthMiddleware, getPost); // Public route so logged-out visitors can view shared single-post links (no authMiddleware)
 postRouter.delete('/:postId',authMiddleware, deletePost)

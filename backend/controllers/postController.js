@@ -16,6 +16,8 @@ import 'dotenv/config';
 import { getPagination, formatPaginatedResponse } from '../utils/pagination.js';
 // media crop funktion
 import { normalizeMediaCrops } from '../utils/mediaCropUtils.js';
+// block filter
+import { getBlockedUserIds, sanitizePostsComments } from "../utils/blockFilter.js";
 
 // bad words filter for create and edit post
 import { createRequire } from 'module';
@@ -145,23 +147,15 @@ export const createPost = async (req, res, next) => {
 // PROTECTED
 
 export const getPost = async (req, res, next) => {
-
     try {
-
-        // fetch post from database using id from URL params
         const { postId } = req.params;
 
-        // check id
         if (!mongoose.Types.ObjectId.isValid(postId)) {
             return res.status(404).json({ message: 'Post Id is not valid' });
         }
 
-        // populate replaces createdBy ObjectId with user data (username + profileImage)
-        const post = await Post.findById(postId)
+        const rawPost = await Post.findById(postId)
             .populate("createdBy", "username profileImage")
-            // first populate replaces comment ObjectIds with full comment documents
-            // path is needed because we use the sorting option, if not path would not be required
-            // second nested populate replaces the createdBy ObjectId with username and profile image
             .populate({
                 path: "comments",
                 options: { sort: { createdAt: -1 } },
@@ -171,36 +165,34 @@ export const getPost = async (req, res, next) => {
                 ]
             });
 
-        // check if post doesnt exists
-        if (!post) {
-
-            return next(new HttpError("No post could be found with that id", 404))
-
+        if (!rawPost) {
+            return next(new HttpError("No post could be found with that id", 404));
         }
 
-        // return post data
+        const blockedIds = await getBlockedUserIds(req.user?.id);
+        const post = sanitizePostsComments([rawPost], blockedIds)[0];
+
         return res.status(200).json({ message: 'Post found: ', post });
-
     } catch (error) {
-
         return next(new HttpError(error.message || "Could not fetch post", 500));
     }
-
-}
+};
 
 // ---------------------------- GET POSTS --------------------------- 
 // GET req: api/posts
 // PROTECTED
 
 export const getPosts = async (req, res, next) => {
-
     try {
-        // 1. Räkna ut page, limit och skip från query-parametrarna
         const { page, limit, skip } = getPagination(req.query, 10);
+        const blockedIds = await getBlockedUserIds(req.user?.id);
 
-        // 2. Hämta inläggen och räkna totala antalet i parallellt anrop
-        const [posts, totalPosts] = await Promise.all([
-            Post.find()
+        const queryFilter = blockedIds.length > 0
+            ? { createdBy: { $nin: blockedIds } }
+            : {};
+
+        const [rawPosts, totalPosts] = await Promise.all([
+            Post.find(queryFilter)
                 .populate("createdBy", "username profileImage")
                 .populate({
                     path: "comments",
@@ -210,30 +202,26 @@ export const getPosts = async (req, res, next) => {
                     ]
                 })
                 .sort({ createdAt: -1 })
-                .skip(skip)     // Hoppa över tidigare sidor
-                .limit(limit),  // Hämta max 10 åt gången
-            Post.countDocuments() // Räkna totala antalet inlägg för hasMore-beräkning
+                .skip(skip)
+                .limit(limit),
+            Post.countDocuments(queryFilter)
         ]);
 
-        // Om inga inlägg finns alls
         if (totalPosts === 0) {
             return next(new HttpError("No posts could be found", 404));
         }
 
-        // 3. Formatera svaret med formatPaginatedResponse
+        const posts = sanitizePostsComments(rawPosts, blockedIds);
         const paginatedData = formatPaginatedResponse(posts, totalPosts, page, limit);
 
-        // returnera paginerad data
         return res.status(200).json({
             message: "Posts found",
             ...paginatedData
         });
-
     } catch (error) {
-
         return next(new HttpError(error.message || "Could not fetch posts", 500));
     }
-}
+};
 
 // ---------------------------- GET USER POSTS --------------------------- 
 // GET req: api/posts/users/:userId/
@@ -299,24 +287,31 @@ export const getUserPosts = async (req, res, next) => {
 // GET req: api/posts/following
 
 export const getFollowingPosts = async (req, res, next) => {
-
     try {
-        // 1. Hämta inloggad användare
         const loggedInUser = await User.findById(req.user.id);
 
         if (!loggedInUser) {
             return next(new HttpError("User not found", 404));
         }
 
-        // 2. Hämta page, limit och skip
         const { page, limit, skip } = getPagination(req.query, 10);
+        const blockedSet = new Set((loggedInUser.blockedUsers || []).map((id) => id.toString()));
+        const allowedFollowingIds = (loggedInUser.following || []).filter(
+            (id) => !blockedSet.has(id.toString())
+        );
 
-        // 3. Bygg query för inlägg från användare man följer
-        const query = { createdBy: { $in: loggedInUser.following } };
+        const query = { createdBy: { $in: allowedFollowingIds } };
 
-        const [followingPosts, totalPosts] = await Promise.all([
+        const [rawPosts, totalPosts] = await Promise.all([
             Post.find(query)
                 .populate("createdBy", "username profileImage")
+                .populate({
+                    path: "comments",
+                    populate: [
+                        { path: "createdBy", select: "username profileImage" },
+                        { path: "replies.createdBy", select: "username profileImage" }
+                    ]
+                })
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit),
@@ -327,7 +322,7 @@ export const getFollowingPosts = async (req, res, next) => {
             return next(new HttpError("No posts could be found", 404));
         }
 
-        // 4. Formatera svaret med hasMore
+        const followingPosts = sanitizePostsComments(rawPosts, Array.from(blockedSet));
         const paginatedData = formatPaginatedResponse(followingPosts, totalPosts, page, limit);
 
         return res.status(200).json({
@@ -337,11 +332,10 @@ export const getFollowingPosts = async (req, res, next) => {
             currentPage: paginatedData.currentPage,
             totalPosts: paginatedData.totalPosts
         });
-
     } catch (error) {
         return next(new HttpError(error.message || "Could not fetch following posts", 500));
     }
-}
+};
 
 // ---------------------------- GET CATEGORY POSTS --------------------------- 
 // GET req: api/posts/category
@@ -349,6 +343,7 @@ export const getFollowingPosts = async (req, res, next) => {
 export const getCategoryPosts = async (req, res, next) => {
     try {
         const { category, subCategory } = req.query;
+        const blockedIds = await getBlockedUserIds(req.user?.id);
 
         const queryFilter = {};
         if (category) {
@@ -357,10 +352,13 @@ export const getCategoryPosts = async (req, res, next) => {
         if (subCategory) {
             queryFilter.subCategory = { $regex: new RegExp(`^${subCategory}$`, "i") };
         }
+        if (blockedIds.length > 0) {
+            queryFilter.createdBy = { $nin: blockedIds };
+        }
 
         const { page, limit, skip } = getPagination(req.query, 10);
 
-        const [posts, totalPosts] = await Promise.all([
+        const [rawPosts, totalPosts] = await Promise.all([
             Post.find(queryFilter)
                 .populate("createdBy", "username profileImage")
                 .populate({
@@ -376,14 +374,13 @@ export const getCategoryPosts = async (req, res, next) => {
             Post.countDocuments(queryFilter)
         ]);
 
-        // VIKTIGT: Skicka alltid 200 OK med totalPosts = 0 istället för att kasta 404!
+        const posts = sanitizePostsComments(rawPosts, blockedIds);
         const paginatedData = formatPaginatedResponse(posts, totalPosts, page, limit);
 
         return res.status(200).json({
             message: "Posts found successfully",
             ...paginatedData
         });
-
     } catch (error) {
         return next(new HttpError(error.message || "Could not fetch category posts", 500));
     }
@@ -394,27 +391,22 @@ export const getCategoryPosts = async (req, res, next) => {
 
 export const getHashtagPosts = async (req, res, next) => {
     try {
-        // 1. Fetch hashtag parameter from query string (e.g. /api/posts/hashtag?hashtag=gym)
         const { hashtag } = req.query;
 
-        // 2. Return error if no hashtag parameter was provided
         if (!hashtag) {
             return next(new HttpError("No hashtag provided", 400));
         }
 
-        // 3. Clean the hashtag string by removing any leading '#' character
         const cleanTag = hashtag.replace('#', '');
-
-        // 4. Hämta page, limit och skip från query
         const { page, limit, skip } = getPagination(req.query, 10);
+        const blockedIds = await getBlockedUserIds(req.user?.id);
 
-        // 5. Query-filter för hashtagen
         const queryFilter = {
-            hashtags: { $in: [cleanTag, `#${cleanTag}`] }
+            hashtags: { $in: [cleanTag, `#${cleanTag}`] },
+            ...(blockedIds.length > 0 ? { createdBy: { $nin: blockedIds } } : {})
         };
 
-        // 6. Hämta inlägg och räkna totalen i parallellt anrop
-        const [posts, totalPosts] = await Promise.all([
+        const [rawPosts, totalPosts] = await Promise.all([
             Post.find(queryFilter)
                 .populate("createdBy", "username profileImage")
                 .populate({
@@ -430,19 +422,17 @@ export const getHashtagPosts = async (req, res, next) => {
             Post.countDocuments(queryFilter)
         ]);
 
-        // 7. If NO posts found
         if (totalPosts === 0) {
             return next(new HttpError(`No posts found with hashtag: #${cleanTag}`, 404));
         }
 
-        // 8. Formatera svaret med formatPaginatedResponse
+        const posts = sanitizePostsComments(rawPosts, blockedIds);
         const paginatedData = formatPaginatedResponse(posts, totalPosts, page, limit);
 
         return res.status(200).json({
             message: "Posts found successfully",
             ...paginatedData
         });
-
     } catch (error) {
         return next(new HttpError(error.message || "Could not fetch hashtag posts", 500));
     }

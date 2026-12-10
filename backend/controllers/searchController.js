@@ -4,6 +4,8 @@ import { HttpError } from "../models/errorModel.js";
 import mongoose from "mongoose";
 // funktion för pagination/scroll
 import { getPagination, formatPaginatedResponse } from "../utils/pagination.js";
+// block filter
+import { getBlockedUserIds, sanitizePostsComments } from "../utils/blockFilter.js";
 
 // ---------------------------- SEARCH --------------------------- 
 // GET req: /api/search?query=gym&page=1&limit=10
@@ -27,18 +29,29 @@ export const searchEverything = async (req, res, next) => {
 
         // Hämta page, limit och skip
         const { page, limit, skip } = getPagination(req.query, 10);
+        const blockedIds = await getBlockedUserIds(req.user?.id);
+
+        const userFilter = {
+            username: regex,
+            ...(blockedIds.length > 0 ? { _id: { $nin: blockedIds } } : {})
+        };
 
         const postQuery = {
-            $or: [
-                { content: regex },
-                { hashtags: regex }
+            $and: [
+                {
+                    $or: [
+                        { content: regex },
+                        { hashtags: regex }
+                    ]
+                },
+                ...(blockedIds.length > 0 ? [{ createdBy: { $nin: blockedIds } }] : [])
             ]
         };
 
         // Run search for users, posts and total post count at the same time
-        const [matchedUsers, matchedPosts, totalPosts] = await Promise.all([
+        const [matchedUsers, rawMatchedPosts, totalPosts] = await Promise.all([
             // 1. Search for user based on username
-            User.find({ username: regex })
+            User.find(userFilter)
                 .select("-password -refreshTokens -email -resetPasswordToken -resetPasswordExpires"),
 
             // 2. Search for posts with pagination
@@ -60,6 +73,7 @@ export const searchEverything = async (req, res, next) => {
             Post.countDocuments(postQuery)
         ]);
 
+        const matchedPosts = sanitizePostsComments(rawMatchedPosts, blockedIds);
         const paginatedPosts = formatPaginatedResponse(matchedPosts, totalPosts, page, limit);
 
         return res.status(200).json({

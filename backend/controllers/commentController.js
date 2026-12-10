@@ -9,6 +9,8 @@ import { sendPushNotification } from '../utils/sendPushNotification.js';
 import { Notification } from "../models/notificationModel.js";
 // bad words filter for create and reply to comment
 import { createRequire } from 'module';
+// block filter
+import { getBlockedUserIds, filterBlockedComments } from "../utils/blockFilter.js";
 const require = createRequire(import.meta.url);
 const badWordsModule = require('bad-words');
 const filter = typeof badWordsModule === 'function' ? new badWordsModule() : new (badWordsModule.Filter || badWordsModule.default);
@@ -185,25 +187,22 @@ export const getComments = async (req, res, next) => {
         }
 
         // fetch all comments from current postId
-        const getAllComments = await Comment.find({ post: postId })
+        const rawComments = await Comment.find({ post: postId })
             .populate("createdBy", "username profileImage")
             .populate({
                 path: "replies.createdBy",
                 select: "username profileImage"
             })
             .limit(20)
-            .sort({ createdAt: -1 })
+            .sort({ createdAt: -1 });
 
+        const blockedIds = await getBlockedUserIds(req.user?.id);
+        const getAllComments = filterBlockedComments(rawComments, blockedIds);
 
         // return list of comments
         return res.status(200).json({ message: "Comments fetched", getAllComments })
 
     } catch (error) {
-        // Om något går fel när vi försöker hämta flera användare:
-        // 1. Vi tar det fel som fångas upp i 'catch' (det som kallas 'error')
-        // 2. Vi skapar ett nytt fel-objekt av typen HttpError med det här felmeddelandet
-        // 3. Vi skickar det nya fel-objektet vidare till Express med 'next()'
-        //    → Express vet då att något gick fel och kan skicka tillbaka ett HTTP-fel till klienten
         return next(new HttpError(error.message || "Could not fetch comments", 500))
     }
 

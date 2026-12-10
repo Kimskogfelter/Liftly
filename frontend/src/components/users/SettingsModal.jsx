@@ -5,7 +5,8 @@ import ContactModal from "./ContactModal";
 import DeleteAccountModal from "./DeleteAccountModal";
 import EditAccountModal from "./EditAccountModal";
 import ChangePasswordModal from "./ChangePasswordModal";
-import { FiUser, FiLock, FiTrash2, FiX, FiMail, FiShield, FiLogOut } from "react-icons/fi";
+import BlockedUsersModal from "./BlockedUsersModal";
+import { FiUser, FiLock, FiTrash2, FiX, FiMail, FiShield, FiLogOut, FiSlash } from "react-icons/fi";
 import { logout } from "../../functions/user/logout";
 
 function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
@@ -13,6 +14,7 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
   const [showContactModal, setShowContactModal] = useState(false);
   const [showEditAccountModal, setShowEditAccountModal] = useState(false);
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showBlockedUsersModal, setShowBlockedUsersModal] = useState(false);
   const navigate = useNavigate();
 
   const backdropClasses =
@@ -84,6 +86,25 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
                 <p className="text-xs font-bold text-gray-800">Change Password</p>
                 <p className="text-[10px] text-gray-400">
                   Update your password securely
+                </p>
+              </div>
+            </div>
+          </button>
+
+          {/* Blocked Users */}
+          <button
+            type="button"
+            onClick={() => setShowBlockedUsersModal(true)}
+            className="w-full flex items-center justify-between p-3.5 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-left cursor-pointer group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-white rounded-xl shadow-xs text-gray-700 group-hover:scale-105 transition-transform">
+                <FiSlash size={16} />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-gray-800">Blocked Users</p>
+                <p className="text-[10px] text-gray-400">
+                  View and unblock accounts you have blocked
                 </p>
               </div>
             </div>
@@ -183,6 +204,15 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
 
       {showChangePasswordModal && (
         <ChangePasswordModal onClose={() => setShowChangePasswordModal(false)} />
+      )}
+
+      {showBlockedUsersModal && (
+        <BlockedUsersModal
+          onClose={() => setShowBlockedUsersModal(false)}
+          currentUser={currentUser}
+          setCurrentUser={setCurrentUser}
+          getUserInfo={getUserInfo}
+        />
       )}
 
       {showContactModal && (

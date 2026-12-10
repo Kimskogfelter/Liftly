@@ -1,11 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import api from "../api/axios";
 import { getSocket } from "../api/socket";
 import PostFeed from "../components/posts/PostFeed";
+import { filterBlockedPosts, isUserBlocked } from "../functions/user/blockFilter";
 
 function HomePage({ currentUser, setCurrentUser }) {
   const [posts, setPosts] = useState([]);
   const [followingPosts, setFollowingPosts] = useState([]);
+  const [blockedByIds, setBlockedByIds] = useState([]);
   const [activeTab, setActiveTab] = useState("posts");
   const [error, setError] = useState("");
 
@@ -71,12 +73,20 @@ function HomePage({ currentUser, setCurrentUser }) {
     return () => window.removeEventListener("postCreated", handleNewPost);
   }, [fetchPosts]);
 
-  // Realtidslyssnare för nya, uppdaterade och raderade inlägg via Socket.IO
+  // Realtidslyssnare för inlägg och blockeringar via Socket.IO
   useEffect(() => {
     const socket = getSocket();
 
     const handleSocketPostCreated = (newPost) => {
       if (!newPost?._id) return;
+
+      const creator = newPost.createdBy?._id || newPost.createdBy;
+      const creatorId = String(creator || "");
+
+      // Ignorera inlägg från konton du blockerat eller konton som blockerat dig
+      if (isUserBlocked(creatorId, currentUser) || blockedByIds.includes(creatorId)) {
+        return;
+      }
 
       setPosts((prev) =>
         prev.some((p) => String(p._id) === String(newPost._id))
@@ -84,7 +94,6 @@ function HomePage({ currentUser, setCurrentUser }) {
           : [newPost, ...prev]
       );
 
-      const creatorId = String(newPost.createdBy?._id || newPost.createdBy);
       const followingIds = (currentUser?.following || []).map((id) =>
         String(id._id || id)
       );
@@ -126,16 +135,34 @@ function HomePage({ currentUser, setCurrentUser }) {
       );
     };
 
+    // Rensar omedelbart inlägg i flödet om någon blockerar dig i realtid
+    const handleUserBlocked = (payload) => {
+      const blockerId = String(payload?.byUserId || "");
+      if (!blockerId) return;
+
+      setBlockedByIds((prev) =>
+        prev.includes(blockerId) ? prev : [...prev, blockerId]
+      );
+      setPosts((prev) =>
+        prev.filter((p) => String(p.createdBy?._id || p.createdBy) !== blockerId)
+      );
+      setFollowingPosts((prev) =>
+        prev.filter((p) => String(p.createdBy?._id || p.createdBy) !== blockerId)
+      );
+    };
+
     socket.on("post:created", handleSocketPostCreated);
     socket.on("post:updated", handleSocketPostUpdated);
     socket.on("post:deleted", handleSocketPostDeleted);
+    socket.on("user:blocked", handleUserBlocked);
 
     return () => {
       socket.off("post:created", handleSocketPostCreated);
       socket.off("post:updated", handleSocketPostUpdated);
       socket.off("post:deleted", handleSocketPostDeleted);
+      socket.off("user:blocked", handleUserBlocked);
     };
-  }, [currentUser]);
+  }, [currentUser, blockedByIds]);
 
   // Hämta fler inlägg när 'page' ökar (infinite scroll)
   useEffect(() => {
@@ -176,6 +203,24 @@ function HomePage({ currentUser, setCurrentUser }) {
       prev.filter((post) => post._id !== postId)
     );
   };
+
+  const visibleFollowingPosts = useMemo(
+    () =>
+      filterBlockedPosts(followingPosts, currentUser).filter(
+        (p) => !blockedByIds.includes(String(p.createdBy?._id || p.createdBy))
+      ),
+    [followingPosts, currentUser, blockedByIds]
+  );
+
+  const visibleFeedPosts = useMemo(
+    () =>
+      activeTab === "posts"
+        ? filterBlockedPosts(posts, currentUser).filter(
+            (p) => !blockedByIds.includes(String(p.createdBy?._id || p.createdBy))
+          )
+        : visibleFollowingPosts,
+    [activeTab, posts, visibleFollowingPosts, currentUser, blockedByIds]
+  );
 
   return (
     <section className="flex-1 max-w-2xl mx-auto pb-10 min-h-screen pt-14 xl:pt-0">
@@ -218,14 +263,14 @@ function HomePage({ currentUser, setCurrentUser }) {
           </p>
         </div>
       ) : activeTab === "following" &&
-        followingPosts.length === 0 &&
+        visibleFollowingPosts.length === 0 &&
         !loadingMorePosts ? (
         <p className="text-gray-400 text-sm text-center mt-10 pt-5">
           No posts from users you follow yet.
         </p>
       ) : (
         <PostFeed
-          posts={activeTab === "posts" ? posts : followingPosts}
+          posts={visibleFeedPosts}
           currentUser={currentUser}
           setCurrentUser={setCurrentUser}
           handleEditPost={handleEditPost}

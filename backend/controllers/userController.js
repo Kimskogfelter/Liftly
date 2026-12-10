@@ -277,7 +277,8 @@ export const loginUser = async (req, res, next) => {
             socialLinks: user.socialLinks,
             savedPosts: user.savedPosts,
             followers: user.followers,
-            following: user.following
+            following: user.following,
+            blockedUsers: user.blockedUsers || []
         });
 
     } catch (error) {
@@ -326,20 +327,15 @@ export const logoutUser = async (req, res, next) => {
 // PROTECTED
 
 export const getUser = async (req, res, next) => {
-
     try {
-
-        // extract user id from route parameters
         const { userId } = req.params;
 
-        // check id
         if (!mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(404).json({ message: 'User Id is not valid' });
         }
 
-        // fetch user and populate posts, comments, and replies
         const user = await User.findById(userId)
-            .select("-password -refreshTokens -email -resetPasswordToken -resetPasswordExpires")
+            .select("-password -refreshTokens -email -resetPasswordToken -resetPasswordExpires -blockedUsers")
             .populate({
                 path: "posts",
                 options: { sort: { createdAt: -1 } },
@@ -355,19 +351,32 @@ export const getUser = async (req, res, next) => {
                 ]
             });
 
-        // check if user doesnt exist
         if (!user) {
             return next(new HttpError("No user could be found with that id", 404));
         }
 
-        // return user data
+        // Tvåvägs-blockering om en inloggad användare hämtar profilen
+        const viewerId = req.user?.id ? req.user.id.toString() : null;
+        if (viewerId && viewerId !== userId.toString()) {
+            const targetDoc = await User.findById(userId).select("blockedUsers");
+            const viewerDoc = await User.findById(viewerId).select("blockedUsers");
+
+            const isBlockedByTarget = (targetDoc?.blockedUsers || []).some(
+                (id) => id.toString() === viewerId
+            );
+            const isBlockedByViewer = (viewerDoc?.blockedUsers || []).some(
+                (id) => id.toString() === userId.toString()
+            );
+
+            if (isBlockedByTarget || isBlockedByViewer) {
+                return next(new HttpError("Profile is not available.", 403));
+            }
+        }
+
         return res.status(200).json({ message: 'User found: ', user });
-
     } catch (error) {
-
         return next(new HttpError(error.message || "Could not fetch user", 500));
     }
-
 };
 
 
@@ -510,51 +519,55 @@ export const updateAccount = async (req, res, next) => {
 // ---------------------------- FOLLOW USER --------------------------- 
 // POST req: api/users/:userId/follow 
 // PROTECTED
-
 export const followUser = async (req, res, next) => {
-
     try {
-
-        // hämta id från användarens profil vi besöker via url(routes)
         const { userId } = req.params;
 
-        // check id
         if (!mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(404).json({ message: 'User Id is not valid' });
         }
 
-        // hämta inloggade användarens objekt via id
         const loggedInUser = await User.findById(req.user.id);
-        // hämta endast inloggande användarens id och gör om till sträng
-        const loggedInUserId = loggedInUser._id.toString();
-
-        // kolla ifall det är den inloggade användarens profil
-        if (loggedInUserId === userId) {
-            return next(new HttpError("You cant follow yourself.", 422))
+        if (!loggedInUser) {
+            return next(new HttpError("User not found.", 404));
         }
 
-        // kolla ifall användaren man vill följa redan finns i ens "following" lista
-        const alreadyFollowingUser = loggedInUser.following.includes(new mongoose.Types.ObjectId(userId));
+        const loggedInUserId = loggedInUser._id.toString();
 
-        // om man redan FÖLJER användaren
+        if (loggedInUserId === userId) {
+            return next(new HttpError("You cant follow yourself.", 422));
+        }
+
+        const targetUserCheck = await User.findById(userId).select("blockedUsers");
+        if (!targetUserCheck) {
+            return next(new HttpError("User not found.", 404));
+        }
+
+        const isBlockedByMe = (loggedInUser.blockedUsers || []).some(
+            (id) => id.toString() === userId
+        );
+        const isBlockedByTarget = (targetUserCheck.blockedUsers || []).some(
+            (id) => id.toString() === loggedInUserId
+        );
+
+        if (isBlockedByMe || isBlockedByTarget) {
+            return next(new HttpError("You cannot follow a blocked user.", 403));
+        }
+
+        const alreadyFollowingUser = loggedInUser.following.includes(new mongoose.Types.ObjectId(userId));
         if (alreadyFollowingUser) {
             return next(new HttpError("You are already following this user.", 422));
         }
 
-        // 1. Lägg till i inloggades "following"
         await User.findByIdAndUpdate(loggedInUserId, { $push: { following: userId } }, { new: true });
 
-        // 2. Lägg till den inloggade som följare i målanvändarens "followers"
         const targetUser = await User.findByIdAndUpdate(
             userId,
             { $push: { followers: loggedInUserId } },
             { new: true }
         );
 
-
-        // --- NOTIS-LOGIK (In-app, Socket.io och Push) ---
         if (userId !== req.user.id) {
-            // 1. Skapa in-app-notis i databasen
             const newNotification = await Notification.create({
                 recipient: userId,
                 sender: req.user.id,
@@ -562,17 +575,14 @@ export const followUser = async (req, res, next) => {
                 message: 'started following you.'
             });
 
-            // Populera sender så att username och profileImage följer med i realtid
             const populatedNotification = await Notification.findById(newNotification._id)
                 .populate("sender", "username profileImage");
 
-            // 2. Skicka med den populerade notisen via Socket.io om användaren är online i appen!
             const io = req.app.get('io');
             if (io) {
                 io.to(userId.toString()).emit('newNotification', populatedNotification);
             }
 
-            // 3. Skicka push-notis (om användaren är utanför appen)
             if (targetUser && targetUser.pushTokens && targetUser.pushTokens.length > 0) {
                 const followerName = loggedInUser?.username || "Someone";
 
@@ -590,14 +600,11 @@ export const followUser = async (req, res, next) => {
             }
         }
 
-        // meddela att det gick att börja följa användaren
         return res.status(200).json({ message: "You started to follow: ", userId });
-
     } catch (error) {
         return next(new HttpError(error.message || "Could not follow user", 500));
     }
-
-}
+};
 
 // ---------------------------- UNFOLLOW USER --------------------------- 
 // DELETE req: api/users/:userId/unfollow 
@@ -869,6 +876,122 @@ export const changeProfileImage = async (req, res, next) => {
         return next(new HttpError(error.message || "Could not change profile image", 500));
     }
 }
+
+// ---------------------------- BLOCK USER --------------------------- 
+// POST req: api/users/:userId/block
+// PROTECTED
+export const blockUser = async (req, res, next) => {
+    try {
+        const { userId } = req.params;
+        const loggedInUserId = (req.user._id || req.user.id).toString();
+
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return next(new HttpError("User Id is not valid", 404));
+        }
+
+        if (userId === loggedInUserId) {
+            return next(new HttpError("You cannot block yourself.", 422));
+        }
+
+        const targetUser = await User.findById(userId);
+        if (!targetUser) {
+            return next(new HttpError("User not found.", 404));
+        }
+
+        const updatedUser = await User.findByIdAndUpdate(
+            loggedInUserId,
+            {
+                $addToSet: { blockedUsers: userId },
+                $pull: {
+                    following: userId,
+                    followers: userId
+                }
+            },
+            { new: true }
+        ).select("-password -refreshTokens -resetPasswordToken -resetPasswordExpires");
+
+        await User.findByIdAndUpdate(userId, {
+            $pull: {
+                following: loggedInUserId,
+                followers: loggedInUserId
+            }
+        });
+
+        const io = req.app.get("io");
+        if (io) {
+            io.to(userId.toString()).emit("user:blocked", {
+                byUserId: loggedInUserId
+            });
+        }
+
+        return res.status(200).json({
+            message: `Blocked user ${targetUser.username}`,
+            blockedUsers: updatedUser.blockedUsers
+        });
+    } catch (error) {
+        return next(new HttpError(error.message || "Could not block user", 500));
+    }
+};
+
+// ---------------------------- UNBLOCK USER --------------------------- 
+// DELETE req: api/users/:userId/unblock
+// PROTECTED
+export const unblockUser = async (req, res, next) => {
+    try {
+        const { userId } = req.params;
+        const loggedInUserId = (req.user._id || req.user.id).toString();
+
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return next(new HttpError("User Id is not valid", 404));
+        }
+
+        if (userId === loggedInUserId) {
+            return next(new HttpError("You cannot unblock yourself.", 422));
+        }
+
+        const updatedUser = await User.findByIdAndUpdate(
+            loggedInUserId,
+            {
+                $pull: { blockedUsers: userId }
+            },
+            { new: true }
+        ).select("-password -refreshTokens -resetPasswordToken -resetPasswordExpires");
+
+        if (!updatedUser) {
+            return next(new HttpError("User not found.", 404));
+        }
+
+        return res.status(200).json({
+            message: "User unblocked successfully",
+            blockedUsers: updatedUser.blockedUsers
+        });
+    } catch (error) {
+        return next(new HttpError(error.message || "Could not unblock user", 500));
+    }
+};
+
+// ---------------------------- GET BLOCKED USERS --------------------------- 
+// GET req: api/users/blocked
+// PROTECTED
+export const getBlockedUsers = async (req, res, next) => {
+    try {
+        const loggedInUserId = req.user._id || req.user.id;
+
+        const user = await User.findById(loggedInUserId)
+            .populate("blockedUsers", "username profileImage profileBio");
+
+        if (!user) {
+            return next(new HttpError("User not found", 404));
+        }
+
+        return res.status(200).json({
+            message: "Successfully retrieved blocked users",
+            blockedUsers: user.blockedUsers || []
+        });
+    } catch (error) {
+        return next(new HttpError(error.message || "Could not fetch blocked users", 500));
+    }
+};
 
 // ---------------------------- DELETE USER --------------------------- 
 // DELETE req: api/users/:userId
@@ -1276,23 +1399,17 @@ export const savePushToken = async (req, res, next) => {
 // GET req: api/users/savedposts
 // PROTECTED
 export const getSavedPosts = async (req, res, next) => {
-
     try {
-        // 1. Hämta användaren
         const user = await User.findById(req.user.id);
 
         if (!user) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        // 2. Hämta page, limit och skip från query
         const { page, limit, skip } = getPagination(req.query, 10);
-
         const savedPostIds = user.savedPosts || [];
-        const totalPosts = savedPostIds.length;
 
-        // Om användaren inte har några sparade inlägg
-        if (totalPosts === 0) {
+        if (savedPostIds.length === 0) {
             return res.status(200).json({
                 message: "No saved posts found",
                 savedPosts: [],
@@ -1302,21 +1419,29 @@ export const getSavedPosts = async (req, res, next) => {
             });
         }
 
-        // 3. Hämta endast de paginerade inläggen direkt från Post-modellen
-        const savedPosts = await Post.find({ _id: { $in: savedPostIds } })
-            .populate("createdBy", "username profileImage")
-            .populate({
-                path: "comments",
-                populate: [
-                    { path: "createdBy", select: "username profileImage" },
-                    { path: "replies.createdBy", select: "username profileImage" }
-                ]
-            })
-            .sort({ createdAt: -1 })
-            .skip(skip)
-            .limit(limit);
+        const blockedIds = (user.blockedUsers || []).map((id) => id.toString());
+        const postQuery = {
+            _id: { $in: savedPostIds },
+            ...(blockedIds.length > 0 ? { createdBy: { $nin: blockedIds } } : {})
+        };
 
-        // 4. Formatera svaret
+        const [rawSavedPosts, totalPosts] = await Promise.all([
+            Post.find(postQuery)
+                .populate("createdBy", "username profileImage")
+                .populate({
+                    path: "comments",
+                    populate: [
+                        { path: "createdBy", select: "username profileImage" },
+                        { path: "replies.createdBy", select: "username profileImage" }
+                    ]
+                })
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Post.countDocuments(postQuery)
+        ]);
+
+        const savedPosts = sanitizePostsComments(rawSavedPosts, blockedIds);
         const paginatedData = formatPaginatedResponse(savedPosts, totalPosts, page, limit);
 
         return res.status(200).json({
@@ -1326,7 +1451,6 @@ export const getSavedPosts = async (req, res, next) => {
             currentPage: paginatedData.currentPage,
             totalPosts: paginatedData.totalPosts
         });
-
     } catch (error) {
         return next(new HttpError(error.message || "Could not fetch saved posts", 500));
     }

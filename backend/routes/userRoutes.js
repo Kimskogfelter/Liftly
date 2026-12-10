@@ -14,6 +14,9 @@ import {
   reportUser,
   editProfile,
   changeProfileImage,
+  getBlockedUsers,
+  blockUser,
+  unblockUser,
   deleteUser,
   getSavedPosts,
   authUser,
@@ -23,7 +26,7 @@ import {
   refreshToken,
   savePushToken
 } from '../controllers/userController.js';
-import { authMiddleware } from '../middleware/authMiddleware.js';
+import { authMiddleware, optionalAuthMiddleware } from '../middleware/authMiddleware.js';
 import { registerUserLimiter } from '../middleware/registerUserLimiter.js';
 import { upload } from '../middleware/cloudinaryUpload.js';
 
@@ -47,6 +50,7 @@ userRouter.post('/save-push-token', authMiddleware, savePushToken);
 // Placerade före /:userId så att statiska namn inte tolkas som ett userId
 userRouter.get('/verify', authMiddleware, authUser);
 userRouter.get('/savedposts', authMiddleware, getSavedPosts);
+userRouter.get('/blocked', authMiddleware, getBlockedUsers);
 userRouter.patch('/updateAccount', authMiddleware, updateAccount);
 userRouter.patch('/editProfile', authMiddleware, editProfile);
 userRouter.post('/profile-image', authMiddleware, upload.single('profileImage'), changeProfileImage);
@@ -55,13 +59,15 @@ userRouter.post('/profile-image', authMiddleware, upload.single('profileImage'),
 // Kräver inloggning: hämtar användarlistan
 userRouter.get('/', authMiddleware, getUsers);
 
-// Public route so logged-out visitors can view shared profile links (no authMiddleware)
-userRouter.get('/:userId', getUser);
+// Public route so logged-out visitors can view shared profile links; optionalAuth enables two-way block filtering when logged in
+userRouter.get('/:userId', optionalAuthMiddleware, getUser);
 userRouter.delete('/:userId', authMiddleware, deleteUser);
 
-// ---------------------------- FOLLOW & REPORT ---------------------------
+// ---------------------------- FOLLOW, BLOCK & REPORT ---------------------------
 userRouter.post('/:userId/follow', authMiddleware, followUser);
 userRouter.delete('/:userId/unfollow', authMiddleware, unfollowUser);
+userRouter.post('/:userId/block', authMiddleware, blockUser);
+userRouter.delete('/:userId/unblock', authMiddleware, unblockUser);
 userRouter.get('/:userId/following', authMiddleware, getFollowing);
 userRouter.get('/:userId/followers', authMiddleware, getFollowers);
 userRouter.post('/:userId/report', authMiddleware, reportUser);
