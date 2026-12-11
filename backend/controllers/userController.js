@@ -21,7 +21,8 @@ import { getPagination, formatPaginatedResponse } from "../utils/pagination.js";
 import { sendPushNotification } from '../utils/sendPushNotification.js';
 // notification model
 import { Notification } from "../models/notificationModel.js";
-
+// block filter
+import { sanitizePostsComments } from "../utils/blockFilter.js";
 // loading env var from .env
 import 'dotenv/config';
 
