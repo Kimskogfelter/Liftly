@@ -3,10 +3,22 @@ import { Link } from "react-router-dom";
 import { FiHeart, FiMessageCircle, FiBookmark, FiMusic, FiCalendar } from "react-icons/fi";
 import { LuDumbbell } from "react-icons/lu";
 
+// ============================================================================
+// KOMPONENT: POSTGRIDITEM
+// Renderar ett enskilt inläggskort i rutnätsvyer (t.ex. profilsidan) med
+// stöd för media, kalenderdelning, träningspass och delade träningsmallar.
+// ============================================================================
 function PostGridItem({ post }) {
   const hasMedia = post.media && post.media.length > 0;
-  const hasCalendar = post.calendarShare; // Kontrollerar om inlägget har en delad kalender
-  const hasWorkoutShare = post.workoutShare; // Kontrollerar om inlägget har ett delat träningspass
+  const hasCalendar = Boolean(post.calendarShare);
+  const hasWorkoutShare = Boolean(post.workoutShare);
+  const hasWorkoutTemplate = Boolean(
+    post.workoutTemplate &&
+      (post.workoutTemplate.title ||
+        (Array.isArray(post.workoutTemplate.exercises) &&
+          post.workoutTemplate.exercises.length > 0))
+  );
+
   const likesCount = post.likes?.length || 0;
   const savesCount =
     typeof post.savesCount === "number"
@@ -40,6 +52,11 @@ function PostGridItem({ post }) {
             <span className="truncate">Music</span>
           </span>
         )}
+        {hasWorkoutTemplate && !hasMedia && (
+          <span className="bg-zinc-800/90 backdrop-blur-md text-zinc-200 border border-zinc-700/60 text-[8px] sm:text-[9px] font-bold px-1.5 py-0.5 rounded-md uppercase tracking-wider shadow-sm w-fit truncate max-w-full">
+            Routine
+          </span>
+        )}
       </div>
 
       {hasMedia ? (
@@ -71,7 +88,7 @@ function PostGridItem({ post }) {
           </span>
         </div>
       ) : hasWorkoutShare ? (
-        /* Delat träningspass med samma ikonruta som kalenderdelningen */
+        /* Loggat träningspass med samma ikonruta som kalenderdelningen */
         <div className="w-full h-full min-w-0 overflow-hidden p-2 sm:p-3.5 flex flex-col items-center justify-between text-center relative z-0 bg-zinc-900 border border-zinc-800">
           <div className="flex-1 min-h-0 w-full min-w-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-zinc-800 flex items-center justify-center text-white shadow-inner border border-zinc-700/50 shrink-0">
@@ -79,6 +96,21 @@ function PostGridItem({ post }) {
             </div>
             <span className="text-[10px] sm:text-xs font-semibold text-white tracking-wide truncate w-full px-1">
               {post.workoutShare.title || "Workout Session"}
+            </span>
+          </div>
+          <span className="text-[8px] sm:text-[9px] font-bold text-zinc-400 uppercase tracking-wider truncate w-full px-1 shrink-0">
+            {displayCategory}
+          </span>
+        </div>
+      ) : hasWorkoutTemplate ? (
+        /* Delad träningsmall/rutin med tydlig ikon och rutintitel */
+        <div className="w-full h-full min-w-0 overflow-hidden p-2 sm:p-3.5 flex flex-col items-center justify-between text-center relative z-0 bg-zinc-900 border border-zinc-800">
+          <div className="flex-1 min-h-0 w-full min-w-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-zinc-800 flex items-center justify-center text-white shadow-inner border border-zinc-700/50 shrink-0">
+              <LuDumbbell size={15} className="sm:size-4.5" />
+            </div>
+            <span className="text-[10px] sm:text-xs font-semibold text-white tracking-wide truncate w-full px-1">
+              {post.workoutTemplate.title || "Workout Routine"}
             </span>
           </div>
           <span className="text-[8px] sm:text-[9px] font-bold text-zinc-400 uppercase tracking-wider truncate w-full px-1 shrink-0">
