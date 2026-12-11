@@ -1,7 +1,12 @@
 import React from 'react';
-import { FiCheck } from "react-icons/fi";
+import { FiCheck, FiTrash2 } from "react-icons/fi";
 import { LuDumbbell, LuFileText } from "react-icons/lu";
 
+// ============================================================================
+// KOMPONENT: SCHEDULEDWORKOUTSLIST
+// Visar inplanerade träningspass och anteckningar för valt datum i kalendern,
+// inklusive statusväxling ("Mark as Done") och radering av loggposter.
+// ============================================================================
 const ScheduledWorkoutsList = ({
     loading,
     logsForSelectedDate,
@@ -62,9 +67,10 @@ const ScheduledWorkoutsList = ({
                                 )}
                             </div>
 
-                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 -mr-1">
                                 {hasWorkout && (
                                     <button
+                                        type="button"
                                         onClick={() => handleToggleComplete(log._id, log.completed)}
                                         className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
                                             log.completed
@@ -78,10 +84,13 @@ const ScheduledWorkoutsList = ({
                                 )}
 
                                 <button
+                                    type="button"
                                     onClick={() => handleDeleteLog(log._id)}
-                                    className="text-zinc-400 hover:text-red-600 text-xs font-medium transition cursor-pointer px-1.5 sm:px-2 py-1.5"
+                                    className="p-2 text-zinc-400 hover:text-red-600 active:bg-red-100 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
+                                    title="Delete"
+                                    aria-label="Delete"
                                 >
-                                    Delete
+                                    <FiTrash2 size={15} />
                                 </button>
                             </div>
                         </div>

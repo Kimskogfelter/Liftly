@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { LuApple } from "react-icons/lu";
-import { FiPlus } from "react-icons/fi";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
 
+// ============================================================================
+// KOMPONENT: FOODLOGPAGE
+// Visar kalorier och makros för valt datum, formulär för att logga nya
+// måltider samt dagens sparade måltidsposter med möjlighet att radera.
+// ============================================================================
 const FoodLogPage = () => {
     const todayStr = new Date().toISOString().split('T')[0];
     const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -195,10 +200,13 @@ const FoodLogPage = () => {
                                 </p>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => handleDeleteEntry(entry._id)}
-                                className="text-zinc-400 hover:text-red-600 text-xs font-medium transition cursor-pointer"
+                                className="p-2 text-zinc-400 hover:text-red-600 active:bg-red-100 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0 -mr-2"
+                                title="Delete"
+                                aria-label="Delete"
                             >
-                                Delete
+                                <FiTrash2 size={15} />
                             </button>
                         </div>
                     ))
