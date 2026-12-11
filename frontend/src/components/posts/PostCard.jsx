@@ -6,11 +6,16 @@ import { handleSavePost } from "../../functions/posts/handleSavePost";
 import { createSpotifyEmbedUrl } from "../../functions/spotify/spotify";
 import FullsizeImageModal from "./FullsizeImageModal";
 import PostCalendarShare from "./PostCalendarShare";
-import PostWorkoutShare from "./PostWorkoutShare";
+import PostWorkoutSessionShare from "./PostWorkoutSessionShare";
+import PostWorkoutTemplateShare from "./PostWorkoutTemplateShare";
 import PostHeader from "./PostHeader";
 import PostMedia from "./PostMedia";
 import PostRecipe from "./PostRecipe";
 import PostFooter from "./PostFooter";
+
+// ============================================================================
+// HJÄLPFUNKTIONER FÖR TID, KOMMENTARER OCH SPARNINGAR
+// ============================================================================
 
 // Kortformaterar tidsenheter till t.ex. "5m", "2h" eller "3d"
 const customTimeFormatter = (value, unit) => {
@@ -44,13 +49,19 @@ const getInitialSavesCount = (postObj) =>
             ? postObj.savedBy.length
             : 0;
 
+// ============================================================================
+// HUVUDKOMPONENT: POSTCARD
+// ============================================================================
 function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDeletePost, getSavedPosts, isDetailView }) {
     // Användar- och inläggs-ID normaliserade till strängar för säkra jämförelser
     const currentUserId = String(currentUser?.id || currentUser?._id || "");
     const isAuthenticated = Boolean(currentUserId);
     const postId = String(post?._id || "");
+    const navigate = useNavigate();
 
-    // Lokal UI- och interaktionsstate för inlägget
+    // ------------------------------------------------------------------------
+    // STATE: GILLA, SPARA, KOMMENTARER & MENYER
+    // ------------------------------------------------------------------------
     const [showPostActions, setShowPostActions] = useState(false);
     const [isTogglingLike, setIsTogglingLike] = useState(false);
 
@@ -69,6 +80,21 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
     // Sparar tidsstämpel för senaste lokala like-klick för att undvika snabb överskrivning
     const lastLocalLikeActionRef = useRef(0);
 
+    // ------------------------------------------------------------------------
+    // STATE: MEDIA & SPOTIFY
+    // ------------------------------------------------------------------------
+    const [fullsizeImage, setFullsizeImage] = useState(null);
+    const spotifyEmbedUrl = post.spotifyUrl ? createSpotifyEmbedUrl(post.spotifyUrl) : null;
+    const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
+
+    const hasMedia = post.media && post.media.length > 0;
+    const currentMediaUrl = hasMedia ? post.media[currentMediaIndex] : "";
+    const isVideo = currentMediaUrl.match(/\.(mp4|mov|webm|mkv|avi)$/i) || currentMediaUrl.includes("/video/upload/");
+
+    // ------------------------------------------------------------------------
+    // SYNK AV PROPS TILL LOKALT STATE
+    // ------------------------------------------------------------------------
+
     // Synkar antal likes och om användaren gillar när inlägg eller inloggad användare byts
     useEffect(() => {
         if (!postId) return;
@@ -83,7 +109,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         if (msSinceLocalClick < 1500) return;
 
         setLikesCount(post.likes.length);
-        setIsLiked(Boolean(currentUserId && post.likes.map(String).includes(currentUserId)));
+        setIsLiked(Boolean(currentUserId && post.likes?.map(String).includes(currentUserId)));
     }, [post.likes, postId, currentUserId]);
 
     // Synkar sparräknaren när inlägget uppdateras utifrån
@@ -103,7 +129,9 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         setIsSaved(currentUser?.savedPosts?.map(String).includes(postId) || false);
     }, [currentUser?.savedPosts, postId]);
 
-    // Lyssnar på realtidsuppdateringar (likes, sparningar och kommentarer/svar) via Socket.IO
+    // ------------------------------------------------------------------------
+    // REALTIME: SOCKET.IO-LYSSNARE FÖR INLÄGGET
+    // ------------------------------------------------------------------------
     useEffect(() => {
         if (!postId) return;
         const socket = getSocket();
@@ -198,16 +226,9 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         };
     }, [postId, currentUserId]);
 
-    // Media- och modalstate för bilder, video och Spotify-embed
-    const [fullsizeImage, setFullsizeImage] = useState(null);
-    const spotifyEmbedUrl = post.spotifyUrl ? createSpotifyEmbedUrl(post.spotifyUrl) : null;
-    const [currentMediaIndex, setCurrentMediaIndex] = useState(0);
-
-    const hasMedia = post.media && post.media.length > 0;
-    const currentMediaUrl = hasMedia ? post.media[currentMediaIndex] : "";
-    const isVideo = currentMediaUrl.match(/\.(mp4|mov|webm|mkv|avi)$/i) || currentMediaUrl.includes("/video/upload/");
-
-    const navigate = useNavigate();
+    // ------------------------------------------------------------------------
+    // HÄNDELSEHANTERARE: NAVIGATION, MEDIA, GILLA & SPARA
+    // ------------------------------------------------------------------------
 
     // Öppnar inläggets detaljvy
     const handleCardClick = () => {
@@ -286,11 +307,14 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
 
     const displayCategory = post.subCategory || post.category || "General";
 
+    // ------------------------------------------------------------------------
+    // RENDERING
+    // ------------------------------------------------------------------------
     return (
         <>
             <section className="w-full max-w-lg mx-auto bg-white rounded-lg shadow-sm border border-gray-100 p-4 font-sans text-gray-800 my-3 relative h-auto flex flex-col justify-between">
                 <div>
-                    {/* Topprad med användare, kategori och ev. redigera/ta bort/rapportera-meny */}
+                    {/* 1. Header: avsändare, kategori och åtgärdsmeny */}
                     <PostHeader
                         post={post}
                         currentUser={currentUser}
@@ -303,11 +327,12 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                         requireAuth={requireAuth}
                     />
 
-                    {/* Klickbar inläggsyta som leder till detaljvyn i flödet */}
+                    {/* 2. Klickbar inläggsyta (öppnar detaljvyn om vi inte redan är där) */}
                     <div
                         onClick={!isDetailView ? handleCardClick : undefined}
                         className={`block group text-left ${!isDetailView ? "cursor-pointer transition-opacity hover:opacity-95" : ""}`}
                     >
+                        {/* 2a. Bilder / video */}
                         <PostMedia
                             hasMedia={hasMedia}
                             isVideo={isVideo}
@@ -320,7 +345,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                             setFullsizeImage={setFullsizeImage}
                         />
 
-                        {/* Inläggstext och klickbara hashtags */}
+                        {/* 2b. Brödtext och hashtags */}
                         <div className="mb-2 px-0.5 space-y-1">
                             <p className={`${isDetailView ? "" : "line-clamp-2 overflow-hidden"} text-xs text-gray-800 font-normal leading-relaxed whitespace-pre-wrap`}>
                                 {post.content}
@@ -347,15 +372,21 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                             )}
                         </div>
 
-                        {/* Valfria delade block: recept, kalender och träningspass */}
+                        {/* 2c. Valfria delade block: recept, kalender, slutförd session & träningsmall */}
                         <PostRecipe recipe={post.recipe} isDetailView={isDetailView} />
 
                         <PostCalendarShare calendarShare={post.calendarShare} />
 
-                        <PostWorkoutShare workoutShare={post.workoutShare} />
+                        <PostWorkoutSessionShare workoutShare={post.workoutShare} />
+
+                        <PostWorkoutTemplateShare
+                            workoutTemplate={post.workoutTemplate}
+                            postId={post._id}
+                            currentUser={currentUser}
+                        />
                     </div>
 
-                    {/* Valfri Spotify-spelare */}
+                    {/* 3. Valfri Spotify-spelare */}
                     {spotifyEmbedUrl && (
                         <div className="mt-2 mb-2 overflow-hidden rounded-lg border border-gray-100 shadow-2xs">
                             <iframe
@@ -370,7 +401,7 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                     )}
                 </div>
 
-                {/* Bottenrad med gilla, kommentarer och spara */}
+                {/* 4. Footer: gilla, kommentarer och spara inlägg */}
                 <PostFooter
                     post={post}
                     currentUser={currentUser}

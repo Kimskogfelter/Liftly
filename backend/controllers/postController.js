@@ -28,6 +28,37 @@ const filter = typeof badWordsModule === 'function' ? new badWordsModule() : new
 // to send emails 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+// Hjälpfunktion för att rensa och dela upp mallens set utifrån styrka ("strength") eller kondition ("cardio"),
+// så att inga skräpfält eller gamla _id:n följer med in i den delade mallen.
+const normalizeTemplateExercise = (ex, workoutType) => {
+    const cleanName = typeof ex?.name === "string" ? ex.name.trim() : "";
+    if (!cleanName) return null;
+
+    const rawSets = Array.isArray(ex?.sets) ? ex.sets : [];
+
+    if (workoutType === "cardio") {
+        return {
+            name: cleanName,
+            note: typeof ex?.note === "string" ? ex.note.trim() : "",
+            cardioSets: rawSets.map((s) => ({
+                distance: Number.isFinite(Number(s?.distance)) ? Number(s.distance) : 0,
+                minutes: Number.isFinite(Number(s?.minutes)) ? Number(s.minutes) : 0
+            })),
+            strengthSets: []
+        };
+    }
+
+    return {
+        name: cleanName,
+        note: typeof ex?.note === "string" ? ex.note.trim() : "",
+        strengthSets: rawSets.map((s) => ({
+            reps: Number.isFinite(Number(s?.reps)) ? Number(s.reps) : 0,
+            kgs: Number.isFinite(Number(s?.kgs)) ? Number(s.kgs) : 0
+        })),
+        cardioSets: []
+    };
+};
+
 
 // ---------------------------- CREATE POST --------------------------- 
 // POST req: api/posts/create
@@ -41,8 +72,8 @@ export const createPost = async (req, res, next) => {
             return next(new HttpError("User not found", 404));
         }
 
-        // get inputs from frontend (including optional recipe, calendarShare from calendar, workoutShare from completed session)
-        const { content, hashtags, category, subCategory, spotifyUrl, recipe, calendarShare, workoutShare, mediaCrops } = req.body;
+        // get inputs from frontend (including optional recipe, calendarShare, workoutShare, workoutTemplate)
+        const { content, hashtags, category, subCategory, spotifyUrl, recipe, calendarShare, workoutShare, workoutTemplate, mediaCrops } = req.body;
 
         // Kontrollera om inlägget innehåller fula ord
         if (content && filter.isProfane(content)) {
@@ -98,6 +129,40 @@ export const createPost = async (req, res, next) => {
             parsedWorkoutShare = JSON.parse(workoutShare);
         }
 
+        // 2.7 Remake WORKOUTTEMPLATE from JSON-string to object (if provided, opt-in)
+        let parsedWorkoutTemplate = null;
+        if (workoutTemplate) {
+            parsedWorkoutTemplate = typeof workoutTemplate === "string"
+                ? JSON.parse(workoutTemplate)
+                : workoutTemplate;
+        }
+
+        // --------- WORKOUT TEMPLATE VALIDATION -----------
+        if (parsedWorkoutTemplate) {
+            const cleanTitle = typeof parsedWorkoutTemplate.title === "string"
+                ? parsedWorkoutTemplate.title.trim()
+                : "";
+            const templateType = ["strength", "cardio"].includes(parsedWorkoutTemplate.type)
+                ? parsedWorkoutTemplate.type
+                : "strength";
+
+            const normalizedExercises = Array.isArray(parsedWorkoutTemplate.exercises)
+                ? parsedWorkoutTemplate.exercises
+                    .map((ex) => normalizeTemplateExercise(ex, templateType))
+                    .filter(Boolean)
+                : [];
+
+            if (!cleanTitle || normalizedExercises.length === 0) {
+                return next(new HttpError("Workout template must include a title and at least one exercise.", 422));
+            }
+
+            parsedWorkoutTemplate = {
+                title: cleanTitle,
+                type: templateType,
+                exercises: normalizedExercises
+            };
+        }
+
         // 3. Build post object with fields that ALWAYS should be there
         const postObject = {
             createdBy: user._id,
@@ -107,7 +172,8 @@ export const createPost = async (req, res, next) => {
             spotifyUrl: spotifyUrl || "",
             recipe: parsedRecipe, // Lägg till receptet här (blir null om det saknas)
             calendarShare: parsedCalendarShare,
-            workoutShare: parsedWorkoutShare
+            workoutShare: parsedWorkoutShare,
+            workoutTemplate: parsedWorkoutTemplate
         };
 
         // 4. Add CONTENT only if user have written text

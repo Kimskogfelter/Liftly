@@ -1,6 +1,8 @@
 import mongoose, { Schema } from "mongoose";
 
-// Sub-schema för att dela månad från kalendern
+// ============================================================================
+// SUBSCHEMA: KALENDERDELNING (månadsöversikt från kalendern)
+// ============================================================================
 const calendarShareSchema = new mongoose.Schema({
     month: { type: String, required: true }, // t.ex. "October 2026"
     days: [{
@@ -12,7 +14,9 @@ const calendarShareSchema = new mongoose.Schema({
     }]
 }, { _id: false });
 
-// Sub-schema för att dela ett slutfört träningspass
+// ============================================================================
+// SUBSCHEMA: SLUTFÖRT TRÄNINGSPASS (historik/sammanfattning av genomförd session)
+// ============================================================================
 const workoutShareSchema = new mongoose.Schema({
     title: { type: String, required: true },
     type: { type: String, default: "strength" }, // "strength" | "cardio"
@@ -28,12 +32,47 @@ const workoutShareSchema = new mongoose.Schema({
     plannedMinutes: { type: Number, default: 0 }
 }, { _id: false });
 
-// Sub-schema för enskilda ingredienser
+// ============================================================================
+// SUBSCHEMA: TRÄNINGSMALL (opt-in delning av passupplägg som kan klonas)
+// ============================================================================
+// Set för styrkemall (reps & vikt)
+const templateStrengthSetSchema = new mongoose.Schema({
+    reps: { type: Number, default: 0 },
+    kgs: { type: Number, default: 0 }
+}, { _id: false });
+
+// Set/aktivitet för cardiomall (distans & tid)
+const templateCardioSetSchema = new mongoose.Schema({
+    distance: { type: Number, default: 0 },
+    minutes: { type: Number, default: 0 }
+}, { _id: false });
+
+// Övning/aktivitet i en delad träningsmall
+const workoutTemplateExerciseSchema = new mongoose.Schema({
+    name: { type: String, required: true, trim: true },
+    note: { type: String, default: "", trim: true },
+    strengthSets: [templateStrengthSetSchema],
+    cardioSets: [templateCardioSetSchema]
+}, { _id: false });
+
+// Själva träningsmallen som bäddas in i inlägget
+const workoutTemplateSchema = new mongoose.Schema({
+    title: { type: String, required: true, trim: true },
+    type: {
+        type: String,
+        enum: ["strength", "cardio"],
+        default: "strength"
+    },
+    exercises: [workoutTemplateExerciseSchema]
+}, { _id: false });
+
+// ============================================================================
+// SUBSCHEMA: RECEPT (ingredienser, makros och instruktioner)
+// ============================================================================
 const ingredientSchema = new mongoose.Schema({
     name: { type: String, required: true }
 }, { _id: false });
 
-// Sub-schema för näringsvärden (makros)
 const nutritionSchema = new mongoose.Schema({
     calories: { type: Number, default: 0 },
     protein: { type: Number, default: 0 },
@@ -41,7 +80,6 @@ const nutritionSchema = new mongoose.Schema({
     fat: { type: Number, default: 0 }
 }, { _id: false });
 
-// Sub-schema för själva receptet
 const recipeSchema = new mongoose.Schema({
     title: { type: String, required: true },
     prepTimeMinutes: { type: Number, default: 0 },
@@ -51,14 +89,18 @@ const recipeSchema = new mongoose.Schema({
     instructions: [{ type: String }]
 }, { _id: false });
 
-// Sub-schema för utsnitt/fokus per bild (matchar index i `media`)
+// ============================================================================
+// SUBSCHEMA: MEDIA-BESKÄRNING (fokus/zoom per mediafil i `media`)
+// ============================================================================
 const mediaCropSchema = new mongoose.Schema({
     x: { type: Number, default: 50, min: 0, max: 100 },
     y: { type: Number, default: 20, min: 0, max: 100 },
     zoom: { type: Number, default: 1, min: 1, max: 3 }
 }, { _id: false });
 
-// schema for post
+// ============================================================================
+// HUVUDMODELL: POST (själva inläggsschemat startar här)
+// ============================================================================
 const postSchema = new mongoose.Schema({
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     media: [{ type: String }],
@@ -84,17 +126,22 @@ const postSchema = new mongoose.Schema({
         type: recipeSchema, 
         default: null 
     },
-    // skapas från delning i kalendern
+    // Skapas från delning i kalendern
     calendarShare: {
         type: calendarShareSchema,
         default: null
     },
-    // skapas från delning av slutfört träningspass
+    // Skapas från delning av slutfört träningspass
     workoutShare: {
         type: workoutShareSchema,
+        default: null
+    },
+    // Skapas från frivillig delning av en träningsmall (opt-in)
+    workoutTemplate: {
+        type: workoutTemplateSchema,
         default: null
     }
 }, { timestamps: true });
 
-// post model
+// Skapar och exporterar Post-modellen
 export const Post = mongoose.model('Post', postSchema);

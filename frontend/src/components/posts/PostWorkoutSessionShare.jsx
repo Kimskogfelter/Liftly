@@ -1,6 +1,6 @@
 import React from "react";
 
-function PostWorkoutShare({ workoutShare }) {
+function PostWorkoutSessionShare({ workoutShare }) {
     if (!workoutShare) return null;
 
     const isCardio = workoutShare.type === "cardio";
@@ -89,4 +89,4 @@ function PostWorkoutShare({ workoutShare }) {
     );
 }
 
-export default PostWorkoutShare;
+export default PostWorkoutSessionShare;

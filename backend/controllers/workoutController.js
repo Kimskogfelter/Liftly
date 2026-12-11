@@ -1,6 +1,7 @@
 import { Workout } from "../models/workoutModel.js";
 import { User } from "../models/userModel.js";
 import { CalendarLog } from "../models/calendarModel.js";
+import { Post } from "../models/postModel.js";
 import { HttpError } from "../models/errorModel.js";
 import mongoose from "mongoose";
 
@@ -49,7 +50,78 @@ export const createWorkout = async (req, res, next) => {
     }
 };
 
+// ---------------------------- SAVE WORKOUT TEMPLATE ---------------------------
+// POST req: api/workouts/save-workout/:postId
+// PROTECTED
+// Klonar en delad träningsmall från ett inlägg till den inloggade användarens egna pass,
+// med rensade fält och utan gamla _id:n så att ett helt fristående pass skapas.
+export const saveWorkoutTemplate = async (req, res, next) => {
+    try {
+        const { postId } = req.params;
 
+        if (!mongoose.Types.ObjectId.isValid(postId)) {
+            return next(new HttpError("Invalid post ID", 400));
+        }
+
+        const post = await Post.findById(postId).select("workoutTemplate");
+        if (!post || !post.workoutTemplate) {
+            return next(new HttpError("Workout template not found on this post.", 404));
+        }
+
+        const { title, type, exercises } = post.workoutTemplate;
+        const cleanType = sanitizeWorkoutType(type);
+
+        if (!title || !Array.isArray(exercises) || exercises.length === 0) {
+            return next(new HttpError("Invalid workout template data.", 400));
+        }
+
+        const clonedExercises = exercises
+            .filter((ex) => typeof ex?.name === "string" && ex.name.trim().length > 0)
+            .map((ex) => {
+                // Bygger nya rena set-objekt utan gamla _id:n beroende på pass-typ
+                const sets =
+                    cleanType === "cardio"
+                        ? (ex.cardioSets || []).map((s) => ({
+                              distance: Number.isFinite(Number(s?.distance)) ? Number(s.distance) : 0,
+                              minutes: Number.isFinite(Number(s?.minutes)) ? Number(s.minutes) : 0
+                          }))
+                        : (ex.strengthSets || []).map((s) => ({
+                              reps: Number.isFinite(Number(s?.reps)) ? Number(s.reps) : 0,
+                              kgs: Number.isFinite(Number(s?.kgs)) ? Number(s.kgs) : 0
+                          }));
+
+                return {
+                    name: ex.name.trim(),
+                    note: typeof ex?.note === "string" ? ex.note.trim() : "",
+                    sets
+                };
+            });
+
+        if (clonedExercises.length === 0) {
+            return next(new HttpError("Workout template has no valid exercises.", 400));
+        }
+
+        const clonedWorkout = await Workout.create({
+            createdBy: req.user.id,
+            title: title.trim(),
+            type: cleanType,
+            exercises: clonedExercises
+        });
+
+        return res.status(201).json({
+            message: "Workout saved to your workouts!",
+            workout: clonedWorkout
+        });
+    } catch (error) {
+        return next(new HttpError(error.message || "Could not save workout template", 500));
+    }
+};
+
+
+// ---------------------------- FINISH WORKOUT --------------------------- 
+// POST req: api/workouts/finish
+// PROTECTED
+// Markerar ett träningspass som slutfört för valt datum i kalendern och sparar ev. passtid.
 export const finishWorkout = async (req, res, next) => {
     try {
         const userId = req.user.id;

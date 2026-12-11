@@ -5,7 +5,7 @@ import { LuDumbbell, LuTimer } from "react-icons/lu";
 import { FiRotateCcw } from "react-icons/fi";
 import api from "../api/axios";
 import WorkoutCard from "../components/workouts/WorkoutCard";
-import ShareWorkoutModal from "../components/workouts/ShareWorkoutModal";
+import ShareWorkoutSessionModal from "../components/workouts/ShareWorkoutSessionModal";
 
 const formatDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
@@ -334,7 +334,7 @@ function SingleWorkoutPage({ currentUser }) {
             )}
 
             {showShareModal && (
-                <ShareWorkoutModal
+                <ShareWorkoutSessionModal
                     workoutData={workoutSharePayload}
                     onClose={() => setShowShareModal(false)}
                     onShared={() => {

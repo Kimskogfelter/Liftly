@@ -2,19 +2,21 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { LuDumbbell } from "react-icons/lu";
-import { FiEdit2, FiTrash2, FiPlay } from "react-icons/fi";
+import { FiEdit2, FiTrash2, FiPlay, FiShare2 } from "react-icons/fi";
 
 import DeleteWorkoutModal from "./DeleteWorkoutModal";
 import EditWorkoutModal from "./EditWorkoutModal";
+import ShareWorkoutTemplateModal from "./ShareWorkoutTemplateModal";
 
 function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, currentUser }) {
   const [showEditWorkoutModal, setShowEditWorkoutModal] = useState(false);
   const [showDeleteWorkoutModal, setShowDeleteWorkoutModal] = useState(false);
+  const [showShareTemplateModal, setShowShareTemplateModal] = useState(false);
 
   return (
     <>
       <div className="bg-white rounded-lg p-5 border border-gray-100 shadow-sm hover:border-zinc-300 transition-all flex flex-col justify-between text-left group">
-        
+
         {/* Header-sektion med titel till vänster och knappar till höger */}
         <div className="flex items-start justify-between gap-2 mb-4">
           <div>
@@ -27,9 +29,20 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
             </p>
           </div>
 
-          {/* Action-knappar (Redigera / Ta bort) till höger */}
+          {/* Action-knappar (Dela mall / Redigera / Ta bort) till höger */}
           <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
             <button
+              type="button"
+              onClick={() => setShowShareTemplateModal(true)}
+              className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+              title="Share as template"
+              aria-label="Share as template"
+            >
+              <FiShare2 size={14} />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowEditWorkoutModal(true)}
               className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
               title="Edit routine"
@@ -38,6 +51,7 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
             </button>
 
             <button
+              type="button"
               onClick={() => setShowDeleteWorkoutModal(true)}
               className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
               title="Delete routine"
@@ -55,6 +69,19 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
           </button>
         </Link>
       </div>
+
+      {/* --- SHARE WORKOUT TEMPLATE MODAL PORTAL --- */}
+      {showShareTemplateModal &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 font-sans">
+            <ShareWorkoutTemplateModal
+              currentUser={currentUser}
+              workout={workout}
+              onClose={() => setShowShareTemplateModal(false)}
+            />
+          </div>,
+          document.body
+        )}
 
       {/* --- EDIT WORKOUT MODAL PORTAL --- */}
       {showEditWorkoutModal &&

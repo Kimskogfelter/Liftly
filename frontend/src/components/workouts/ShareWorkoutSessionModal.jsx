@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import api from "../../api/axios";
 import { IoClose } from "react-icons/io5";
-import PostWorkoutShare from "../posts/PostWorkoutShare";
+import PostWorkoutSessionShare from "../posts/PostWorkoutSessionShare";
 
 const formatFallbackDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
@@ -15,7 +15,7 @@ const formatFallbackDuration = (totalSeconds = 0) => {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
-function ShareWorkoutModal({ workoutData, onClose, onShared }) {
+function ShareWorkoutSessionModal({ workoutData, onClose, onShared }) {
     const [content, setContent] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState("");
@@ -97,7 +97,7 @@ function ShareWorkoutModal({ workoutData, onClose, onShared }) {
                     ></textarea>
 
                     {/* Förhandsgranskning matchar kortet i flödet */}
-                    <PostWorkoutShare workoutShare={payloadToShare} />
+                    <PostWorkoutSessionShare workoutShare={payloadToShare} />
 
                     {error && (
                         <div className="bg-red-50 text-red-600 text-[11px] p-2.5 rounded-lg font-medium border border-red-100">
@@ -120,4 +120,4 @@ function ShareWorkoutModal({ workoutData, onClose, onShared }) {
     );
 }
 
-export default ShareWorkoutModal;
+export default ShareWorkoutSessionModal;
