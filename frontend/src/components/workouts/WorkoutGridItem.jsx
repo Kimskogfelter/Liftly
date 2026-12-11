@@ -35,8 +35,8 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
               type="button"
               onClick={() => setShowShareTemplateModal(true)}
               className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
-              title="Share as template"
-              aria-label="Share as template"
+              title="Share routine"
+              aria-label="Share routine"
             >
               <FiShare2 size={14} />
             </button>
@@ -46,6 +46,7 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
               onClick={() => setShowEditWorkoutModal(true)}
               className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
               title="Edit routine"
+              aria-label="Edit routine"
             >
               <FiEdit2 size={14} />
             </button>
@@ -55,6 +56,7 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
               onClick={() => setShowDeleteWorkoutModal(true)}
               className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
               title="Delete routine"
+              aria-label="Delete routine"
             >
               <FiTrash2 size={14} />
             </button>
