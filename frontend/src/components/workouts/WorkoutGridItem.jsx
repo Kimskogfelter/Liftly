@@ -29,36 +29,36 @@ function WorkoutGridItem({ workout, handleDeleteWorkout, handleEditWorkout, curr
             </p>
           </div>
 
-          {/* Action-knappar (Dela mall / Redigera / Ta bort) till höger */}
-          <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity shrink-0">
+          {/* Action-knappar (Dela rutin / Redigera / Ta bort) till höger */}
+          <div className="flex items-center gap-0.5 sm:gap-1 opacity-90 sm:opacity-80 sm:group-hover:opacity-100 transition-opacity shrink-0 -mr-1.5">
             <button
               type="button"
               onClick={() => setShowShareTemplateModal(true)}
-              className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-zinc-400 hover:text-black active:bg-zinc-200 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
               title="Share routine"
               aria-label="Share routine"
             >
-              <FiShare2 size={14} />
+              <FiShare2 size={15} className="sm:w-3.5 sm:h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setShowEditWorkoutModal(true)}
-              className="p-1.5 text-zinc-400 hover:text-black hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-zinc-400 hover:text-black active:bg-zinc-200 hover:bg-zinc-100 rounded-lg transition-colors cursor-pointer"
               title="Edit routine"
               aria-label="Edit routine"
             >
-              <FiEdit2 size={14} />
+              <FiEdit2 size={15} className="sm:w-3.5 sm:h-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setShowDeleteWorkoutModal(true)}
-              className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-zinc-400 hover:text-red-600 active:bg-red-100 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
               title="Delete routine"
               aria-label="Delete routine"
             >
-              <FiTrash2 size={14} />
+              <FiTrash2 size={15} className="sm:w-3.5 sm:h-3.5" />
             </button>
           </div>
         </div>
