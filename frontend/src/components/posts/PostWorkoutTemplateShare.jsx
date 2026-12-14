@@ -180,7 +180,7 @@ function PostWorkoutTemplateShare({ workoutTemplate, postId, currentUser }) {
                             Set {sIdx + 1}
                           </span>
                           <span className="font-semibold text-zinc-800">
-                            {reps} reps · {kgs} kg
+                           {kgs} kg · {reps} reps
                           </span>
                         </div>
                       );
