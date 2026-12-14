@@ -25,6 +25,8 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Build web app
+        env:
+          VITE_NATIVE_API_URL: https://api.liftlyfit.com/api
         run: npm run build
 
       - name: Sync Capacitor iOS
