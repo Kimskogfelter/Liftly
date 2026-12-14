@@ -16,3 +16,7 @@ frontend/dist/
 frontend/android/
 
 liftly.apk
+
+# iOS build artifacts
+*.ipa
+*.xcarchive
