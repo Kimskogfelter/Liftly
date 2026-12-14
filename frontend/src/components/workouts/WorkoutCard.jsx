@@ -2,8 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { FiPlay, FiPause, FiRotateCcw } from "react-icons/fi";
 import { Capacitor } from "@capacitor/core";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import api from "../../api/axios";
 
+// ============================================================================
+// KONSTANTER & HJÄLPFUNKTIONER
+// ============================================================================
 const REST_PRESETS = [
     { label: "1m", seconds: 60 },
     { label: "1.5m", seconds: 90 },
@@ -11,6 +15,9 @@ const REST_PRESETS = [
     { label: "3m", seconds: 180 },
     { label: "5m", seconds: 300 },
 ];
+
+// Fast ID för vilotimerns lokala notis så nya tider ersätter gamla utan dubbletter
+const REST_TIMER_NOTIF_ID = 101;
 
 const formatDuration = (totalSeconds = 0) => {
     const safeSec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
@@ -37,8 +44,11 @@ const normalizeExercisesForView = (workout) => {
     }));
 };
 
-// Gemensam haptik-hjälpare: använder Capacitor Haptics i Android/iOS-appen
-// och faller tillbaka till navigator.vibrate() i vanliga webbläsare
+// ============================================================================
+// HAPTIK & LOKALA NOTISER (INNE I APPEN VS. UTANFÖR APPEN)
+// - Inne i appen: triggerHaptic + Web Audio används när timern går ut.
+// - Utanför appen: LocalNotifications ger systemnotis med ljud och vibration.
+// ============================================================================
 const triggerHaptic = async (type) => {
     try {
         if (Capacitor.isNativePlatform()) {
@@ -67,6 +77,72 @@ const triggerHaptic = async (type) => {
     }
 };
 
+const ensureRestNotificationPermission = async () => {
+    if (!Capacitor.isNativePlatform()) return false;
+
+    try {
+        const permStatus = await LocalNotifications.checkPermissions();
+        if (permStatus.display === "granted") {
+            return true;
+        }
+        if (permStatus.display === "prompt" || permStatus.display === "prompt-with-rationale") {
+            const requested = await LocalNotifications.requestPermissions();
+            return requested.display === "granted";
+        }
+        return false;
+    } catch {
+        return false;
+    }
+};
+
+const scheduleRestTimerNotification = async (seconds) => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    const cleanSec = Math.max(1, Math.floor(Number(seconds) || 0));
+    try {
+        // Rensa ev. tidigare schemalagd notis eller gammal levererad notis innan ny läggs
+        await LocalNotifications.cancel({ notifications: [{ id: REST_TIMER_NOTIF_ID }] });
+        await LocalNotifications.removeDeliveredNotifications({
+            notifications: [{ id: REST_TIMER_NOTIF_ID }],
+        });
+
+        const hasPermission = await ensureRestNotificationPermission();
+        if (!hasPermission) return;
+
+        await LocalNotifications.schedule({
+            notifications: [
+                {
+                    id: REST_TIMER_NOTIF_ID,
+                    title: "Rest finished!",
+                    body: "Time for your next set.",
+                    schedule: {
+                        at: new Date(Date.now() + cleanSec * 1000),
+                        allowWhileIdle: true,
+                    },
+                },
+            ],
+        });
+    } catch {
+        // Ignorera om plattformen blockerar schemaläggning
+    }
+};
+
+const cancelRestTimerNotification = async () => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    try {
+        await LocalNotifications.cancel({ notifications: [{ id: REST_TIMER_NOTIF_ID }] });
+        await LocalNotifications.removeDeliveredNotifications({
+            notifications: [{ id: REST_TIMER_NOTIF_ID }],
+        });
+    } catch {
+        // Ignorera vid avbokning/rensning
+    }
+};
+
+// ============================================================================
+// KOMPONENT: WORKOUTCARD
+// ============================================================================
 function WorkoutCard({
     workout,
     currentUser,
@@ -81,19 +157,20 @@ function WorkoutCard({
 
     const [exercises, setExercises] = useState(() => normalizeExercisesForView(workout));
 
-    // Vilotimer-state (nedräkning i sekunder + popup-kvittering när tiden är ute)
+    // --- Vilotimer-state ---
     const [restSecondsLeft, setRestSecondsLeft] = useState(0);
     const [selectedRestPreset, setSelectedRestPreset] = useState(60);
     const [isRestRunning, setIsRestRunning] = useState(false);
     const [isRestComplete, setIsRestComplete] = useState(false);
 
-    // Håller koll på om en aktiv nedräkning pågått så ljud + vibration bara triggas när tiden går ut
+    // --- Refs för ljud, alarm-loop och timer-övergångar ---
     const wasRestRunningRef = useRef(false);
-    // Återanvändbar AudioContext som låses upp vid knapptryck för att funka vid automatisk nedräkning
     const audioCtxRef = useRef(null);
-    // Intervall-ref för upprepat alarm tills användaren kvitterar
     const alertIntervalRef = useRef(null);
 
+    // ------------------------------------------------------------------------
+    // LJUD (WEB AUDIO) & ALARM-LOOP INNE I APPEN
+    // ------------------------------------------------------------------------
     const unlockAudioContext = useCallback(async () => {
         try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -164,6 +241,7 @@ function WorkoutCard({
     useEffect(() => {
         return () => {
             stopRestAlertLoop();
+            void cancelRestTimerNotification();
             audioCtxRef.current?.close();
         };
     }, [stopRestAlertLoop]);
@@ -172,7 +250,9 @@ function WorkoutCard({
         setExercises(normalizeExercisesForView(workout));
     }, [workout]);
 
-    // Ticka ner vilotimern varje sekund när den är aktiv
+    // ------------------------------------------------------------------------
+    // VILOTIMER: NEDRÄKNING, SLUT-DETEKTION & ALARM-LOOP
+    // ------------------------------------------------------------------------
     useEffect(() => {
         if (!isRestRunning || restSecondsLeft <= 0) {
             if (restSecondsLeft <= 0 && isRestRunning) {
@@ -227,6 +307,9 @@ function WorkoutCard({
         };
     }, [isRestComplete, isCardio, playRestCompleteSound, stopRestAlertLoop]);
 
+    // ------------------------------------------------------------------------
+    // VILOTIMER-KONTROLLER (START, PAUSE/RESUME, -15s/+15s, CLEAR, GOT IT)
+    // ------------------------------------------------------------------------
     const startRestTimer = (seconds = selectedRestPreset) => {
         void unlockAudioContext();
         stopRestAlertLoop();
@@ -235,17 +318,42 @@ function WorkoutCard({
         setSelectedRestPreset(cleanSec);
         setRestSecondsLeft(cleanSec);
         setIsRestRunning(true);
+        void scheduleRestTimerNotification(cleanSec);
+    };
+
+    const handleToggleRestPause = () => {
+        if (restSecondsLeft <= 0) return;
+
+        if (isRestRunning) {
+            // Pausa timern och avboka notisen så den inte plingar under paus
+            setIsRestRunning(false);
+            void cancelRestTimerNotification();
+        } else {
+            // Återuppta timern och schemalägg notis för återstående sekunder
+            void unlockAudioContext();
+            setIsRestRunning(true);
+            void scheduleRestTimerNotification(restSecondsLeft);
+        }
     };
 
     const adjustRestTimer = (deltaSeconds) => {
         void unlockAudioContext();
         stopRestAlertLoop();
         setIsRestComplete(false);
-        setRestSecondsLeft((prev) => {
-            const next = Math.max(0, prev + deltaSeconds);
-            if (next === 0) setIsRestRunning(false);
-            return next;
-        });
+
+        const nextSec = Math.max(0, restSecondsLeft + deltaSeconds);
+        setRestSecondsLeft(nextSec);
+
+        if (nextSec === 0) {
+            setIsRestRunning(false);
+            void cancelRestTimerNotification();
+            return;
+        }
+
+        // Om timern redan är igång, uppdatera även den schemalagda notisen till ny sluttid
+        if (isRestRunning) {
+            void scheduleRestTimerNotification(nextSec);
+        }
     };
 
     const clearRestTimer = () => {
@@ -254,6 +362,7 @@ function WorkoutCard({
         setIsRestRunning(false);
         setIsRestComplete(false);
         setRestSecondsLeft(0);
+        void cancelRestTimerNotification();
     };
 
     const acknowledgeRestComplete = () => {
@@ -261,8 +370,12 @@ function WorkoutCard({
         stopRestAlertLoop();
         setIsRestComplete(false);
         setRestSecondsLeft(0);
+        void cancelRestTimerNotification();
     };
 
+    // ------------------------------------------------------------------------
+    // ÖVNINGAR, SET & AUTOSAVE
+    // ------------------------------------------------------------------------
     const updateExercisesState = (updatedExercises) => {
         setExercises(updatedExercises);
         onExercisesChange?.(updatedExercises);
@@ -448,7 +561,7 @@ function WorkoutCard({
                                 <div className="flex items-center gap-1.5">
                                     <button
                                         type="button"
-                                        onClick={() => setIsRestRunning((prev) => !prev)}
+                                        onClick={handleToggleRestPause}
                                         className="px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-[11px] font-semibold cursor-pointer"
                                     >
                                         {isRestRunning ? "Pause" : "Resume"}
