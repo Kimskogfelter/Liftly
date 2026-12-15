@@ -110,11 +110,14 @@ function AppLayout({ currentUser, setCurrentUser }) {
                 />
             )}
 
-            <main style={
-                isIOS
-                    ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 3.5rem)" }
-                    : undefined
-            } className="flex-1">
+            <main
+                style={
+                    isIOS
+                        ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
+                        : undefined
+                }
+                className="flex-1"
+            >
                 <Outlet />
             </main>
         </div>
