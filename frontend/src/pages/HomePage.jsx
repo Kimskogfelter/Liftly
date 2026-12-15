@@ -242,7 +242,7 @@ function HomePage({ currentUser, setCurrentUser }) {
             ? { top: "calc(max(env(safe-area-inset-top), 44px) + 3.5rem)" }
             : undefined
         }
-        className={`sticky bg-white/95 z-30 pt-4 xl:pt-0 mb-6 xl:mb-6 border-b border-gray-100 ${
+        className={`sticky bg-white/95 z-30 pt-0 xl:pt-0 mb-6 xl:mb-6 border-b border-gray-100 ${
           isIOS ? "" : "top-14 xl:top-0 bg-white/80 backdrop-blur-md"
         }`}
       >
