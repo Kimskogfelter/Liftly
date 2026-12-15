@@ -101,10 +101,10 @@ function ShareWorkoutTemplateModal({ workout, currentUser, onClose, onShared }) 
     >
       <div
         style={getIosTopInsetStyle()}
-        className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col justify-between"
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="overflow-y-auto pr-0.5 flex-1 flex flex-col">
+        <div className="overflow-y-auto pr-0.5 flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-bold text-gray-900">
@@ -121,7 +121,7 @@ function ShareWorkoutTemplateModal({ workout, currentUser, onClose, onShared }) 
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-3.5 flex-1 flex flex-col justify-between">
+          <form onSubmit={handleSubmit} className="space-y-3.5 flex flex-col">
             <div className="space-y-3.5">
               {/* Förhandsvisning av rutinen */}
               <div className="p-3 bg-zinc-50 rounded-xl border border-zinc-200/70 space-y-2">
@@ -194,8 +194,8 @@ function ShareWorkoutTemplateModal({ workout, currentUser, onClose, onShared }) 
               )}
             </div>
 
-            {/* Sektion längst ner med knapp */}
-            <div className="pt-3 border-t border-gray-100 mt-4">
+            {/* Sektion med avskiljande linje och knapp direkt under innehållet */}
+            <div className="pt-3 border-t border-gray-100 mt-3">
               <button
                 type="submit"
                 disabled={isSubmitting}

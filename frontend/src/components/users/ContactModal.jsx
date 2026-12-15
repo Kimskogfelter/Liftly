@@ -149,17 +149,19 @@ function ContactModal({ onClose }) {
                             />
                         </div>
 
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full flex items-center justify-center gap-2 bg-black hover:bg-zinc-800 text-white font-semibold py-2.5 px-4 rounded-xl transition-all text-xs cursor-pointer disabled:opacity-50 mt-1"
-                        >
-                            <FiSend size={13} />
-                            <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
-                        </button>
+                        <div className="pt-3 border-t border-gray-100">
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full flex items-center justify-center gap-2 bg-black hover:bg-zinc-800 text-white font-semibold py-2.5 px-4 rounded-xl transition-all text-xs cursor-pointer disabled:opacity-50"
+                            >
+                                <FiSend size={13} />
+                                <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
+                            </button>
+                        </div>
 
                         {/* Tydlig direkt-mejl för användare och granskare */}
-                        <div className="pt-2 text-center border-t border-gray-100 mt-3">
+                        <div className="pt-2 text-center mt-3">
                             <p className="text-[11px] text-gray-500">
                                 Or email us directly at{" "}
                                 <a

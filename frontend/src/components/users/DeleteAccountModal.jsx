@@ -98,7 +98,7 @@ function DeleteAccountModal({ onClose, currentUser, setCurrentUser }) {
             </div>
           )}
 
-          <div className="pt-2">
+          <div className="pt-3 border-t border-gray-100">
             <button
               type="submit"
               disabled={isDeleting || !isFormValid}

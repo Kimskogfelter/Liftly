@@ -138,7 +138,7 @@ function EditAccountModal({ onClose, currentUser, setCurrentUser, getUserInfo })
                             </div>
                         )}
 
-                        <div className="pt-2">
+                        <div className="pt-3 border-t border-gray-100">
                             <button
                                 type="submit"
                                 disabled={isSubmitting || !isFormValid}
