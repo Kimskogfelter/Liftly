@@ -5,12 +5,14 @@ import { FiHome, FiBookmark, FiPlusSquare, FiLogOut, FiChevronDown, FiBell } fro
 import { IoBarbellOutline } from "react-icons/io5";
 import logo from '../../assets/images/liftly-logo.png';
 import ProfileImage from "../users/ProfileImage";
+import { Capacitor } from "@capacitor/core";
 
 // Navigation i mobil och desktop med kategorifilter, aktiv sidmarkering och auth-läge
 function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCount }) {
   const navigate = useNavigate();
   const location = useLocation();
   const currentPath = location.pathname;
+  const isIOS = Capacitor.getPlatform() === "ios";
 
   // Användar-ID och profilsökväg: skickar till /login om användaren är utloggad
   const currentUserId = currentUser?.id || currentUser?._id;
@@ -233,18 +235,17 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
   return (
     <>
       {/* =========================================================================
-1. MOBILVY (Topplist + Bottenmeny)
+          1. MOBILVY (Topplist + Bottenmeny)
           ========================================================================= */}
       <div className="block xl:hidden">
-        <header className="fixed top-0 left-0 w-full h-14 bg-[#0D0D0E] border-b border-zinc-800 flex items-center justify-between px-4 z-50">
+        <header style={isIOS ? { paddingTop: "env(safe-area-inset-top)" } : undefined} className="fixed top-0 left-0 w-full h-14 bg-[#0D0D0E] border-b border-zinc-800 flex items-center justify-between px-4 z-50">
           {/* Kategoriväljare i mobilens topplist */}
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className={`text-xs bg-zinc-900 border rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 focus:outline-none cursor-pointer transition-colors ${
-                isCategoryActive ? "border-zinc-600 text-white" : "border-zinc-800 text-zinc-300"
-              }`}
+              className={`text-xs bg-zinc-900 border rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 focus:outline-none cursor-pointer transition-colors ${isCategoryActive ? "border-zinc-600 text-white" : "border-zinc-800 text-zinc-300"
+                }`}
             >
               <span>Categories</span>
               <FiChevronDown size={12} className="text-zinc-400" />
@@ -257,9 +258,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           <div className="flex items-center gap-1.5">
             <Link
               to="/search"
-              className={`p-2 transition-colors ${
-                isSearchActive ? "text-white" : "text-zinc-400 hover:text-white"
-              }`}
+              className={`p-2 transition-colors ${isSearchActive ? "text-white" : "text-zinc-400 hover:text-white"
+                }`}
               aria-label="Search"
             >
               <CiSearch size={22} />
@@ -296,9 +296,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           {/* Home */}
           <Link
             to="/home"
-            className={`p-2 transition-colors flex items-center justify-center ${
-              isHomeActive ? "text-white" : "text-zinc-500 hover:text-zinc-300"
-            }`}
+            className={`p-2 transition-colors flex items-center justify-center ${isHomeActive ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+              }`}
             aria-label="Home"
           >
             <FiHome size={22} />
@@ -307,9 +306,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           {/* Saved */}
           <Link
             to="/savedPosts"
-            className={`p-2 transition-colors flex items-center justify-center ${
-              isSavedActive ? "text-white" : "text-zinc-500 hover:text-zinc-300"
-            }`}
+            className={`p-2 transition-colors flex items-center justify-center ${isSavedActive ? "text-white" : "text-zinc-500 hover:text-zinc-300"
+              }`}
             aria-label="Saved"
           >
             <FiBookmark size={22} />
@@ -318,9 +316,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           {/* Training (centrerad vit huvudknapp) */}
           <Link
             to="/training"
-            className={`w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow-md hover:bg-zinc-200 active:scale-95 transition-all ${
-              isTrainingActive ? "ring-2 ring-white/50 ring-offset-2 ring-offset-[#0D0D0E]" : ""
-            }`}
+            className={`w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow-md hover:bg-zinc-200 active:scale-95 transition-all ${isTrainingActive ? "ring-2 ring-white/50 ring-offset-2 ring-offset-[#0D0D0E]" : ""
+              }`}
             aria-label="Training"
           >
             <IoBarbellOutline size={22} />
@@ -343,9 +340,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
             aria-label="Profile"
           >
             <div
-              className={`w-6 h-6 rounded-full overflow-hidden shrink-0 transition-all ${
-                isProfileActive ? "ring-2 ring-white" : "border border-zinc-800 opacity-80"
-              }`}
+              className={`w-6 h-6 rounded-full overflow-hidden shrink-0 transition-all ${isProfileActive ? "ring-2 ring-white" : "border border-zinc-800 opacity-80"
+                }`}
             >
               <ProfileImage currentUser={currentUser} />
             </div>
@@ -354,7 +350,7 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
       </div>
 
       {/* =========================================================================
-2. DESKTOPVY (Sidomeny till vänster)
+          2. DESKTOPVY (Sidomeny till vänster)
           ========================================================================= */}
       <nav className="hidden xl:flex flex-col justify-between items-center w-34 h-screen bg-[#0D0D0E] p-4 border-r border-zinc-800 fixed top-0 left-0 z-50 font-sans">
         <div className="flex flex-col items-start w-full gap-5">
@@ -368,11 +364,10 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           {/* Sök */}
           <Link
             to="/search"
-            className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${
-              isSearchActive
+            className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isSearchActive
                 ? "bg-zinc-900 text-white font-semibold"
                 : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
-            }`}
+              }`}
           >
             <CiSearch size={16} className="shrink-0" />
             <span className="text-xs tracking-wide">Search</span>
@@ -384,16 +379,14 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
             <li className="w-full">
               <Link
                 to={profilePath}
-                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${
-                  isProfileActive
+                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isProfileActive
                     ? "bg-zinc-900 text-white font-semibold"
                     : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
-                }`}
+                  }`}
               >
                 <div
-                  className={`w-5 h-5 rounded-full overflow-hidden shrink-0 ${
-                    isProfileActive ? "ring-1 ring-white" : "border border-zinc-800"
-                  }`}
+                  className={`w-5 h-5 rounded-full overflow-hidden shrink-0 ${isProfileActive ? "ring-1 ring-white" : "border border-zinc-800"
+                    }`}
                 >
                   <ProfileImage currentUser={currentUser} />
                 </div>
@@ -404,11 +397,10 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
             <li className="w-full">
               <Link
                 to="/savedPosts"
-                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${
-                  isSavedActive
+                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isSavedActive
                     ? "bg-zinc-900 text-white font-semibold"
                     : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
-                }`}
+                  }`}
               >
                 <FiBookmark size={16} className="shrink-0" />
                 <span className="text-xs tracking-wide">Saved</span>
@@ -418,11 +410,10 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
             <li className="w-full">
               <Link
                 to="/training"
-                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${
-                  isTrainingActive
+                className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isTrainingActive
                     ? "bg-zinc-900 text-white font-semibold"
                     : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
-                }`}
+                  }`}
               >
                 <IoBarbellOutline size={16} className="shrink-0" />
                 <span className="text-xs tracking-wide">Training</span>
@@ -466,11 +457,10 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
               <button
                 type="button"
                 onClick={() => setIsDesktopDropdownOpen((prev) => !prev)}
-                className={`w-full text-xs px-2 py-1.5 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
-                  isCategoryActive
+                className={`w-full text-xs px-2 py-1.5 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${isCategoryActive
                     ? "bg-zinc-900 text-white font-semibold"
                     : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
-                }`}
+                  }`}
               >
                 <span>All</span>
                 <FiChevronDown size={12} />
