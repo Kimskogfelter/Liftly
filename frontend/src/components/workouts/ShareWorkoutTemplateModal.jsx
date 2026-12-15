@@ -96,7 +96,7 @@ function ShareWorkoutTemplateModal({ workout, currentUser, onClose, onShared }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-3 font-sans overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-3 font-sans overflow-y-auto"
       onClick={onClose}
     >
       <div
