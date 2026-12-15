@@ -2,6 +2,7 @@ import { useState, React } from "react";
 import api from "../../api/axios";
 import EditProfileImage from "./EditProfileImage";
 import { IoClose } from "react-icons/io5";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 function EditProfileModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
 
@@ -69,7 +70,10 @@ function EditProfileModal({ onClose, currentUser, setCurrentUser, getUserInfo })
             {/* Yttre modal-wrapper - Fullscreen on mobile, modal on desktop */}
             <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4 font-sans overflow-y-auto">
 
-                <div className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+                <div
+                    style={getIosTopInsetStyle()}
+                    className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 animate-in fade-in zoom-in-95 duration-150"
+                >
 
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-sm font-bold text-gray-900 text-left">Edit Profile</h3>

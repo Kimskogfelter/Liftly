@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import { LuDumbbell } from "react-icons/lu";
 import { IoClose } from "react-icons/io5";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
   const [title, setTitle] = useState("");
@@ -108,7 +109,10 @@ function CreateWorkoutModal({ currentUser, onClose, onWorkoutCreated }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-3 font-sans overflow-y-auto">
-      <div className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col">
+      <div
+        style={getIosTopInsetStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col"
+      >
 
         {/* Header */}
         <div className="flex items-center justify-between mb-3">

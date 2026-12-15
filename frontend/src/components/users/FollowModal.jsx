@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import ProfileImage from './ProfileImage';
 import { handleFollowUserToggle } from '../../functions/user/handleFollowUserToggle';
 import { IoClose } from 'react-icons/io5';
+import { getIosTopInsetStyle } from '../../functions/iosSafeArea';
 
 export const FollowModal = ({
     userId,
@@ -86,6 +87,7 @@ export const FollowModal = ({
             onClick={onClose}
         >
             <div
+                style={getIosTopInsetStyle()}
                 className="bg-white w-full h-full sm:h-auto sm:max-w-sm sm:max-h-[80vh] rounded-none sm:rounded-xl shadow-xl overflow-hidden flex flex-col font-sans"
                 onClick={(e) => e.stopPropagation()}
             >

@@ -3,6 +3,7 @@ import api from "../../api/axios";
 import { FiPlus } from "react-icons/fi";
 import { FaRegTrashAlt } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 function EditPostModal({ onClose, onSaved, handleEditPost, post, currentUser }) {
 
@@ -155,7 +156,10 @@ function EditPostModal({ onClose, onSaved, handleEditPost, post, currentUser }) 
       <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-0 sm:p-4 font-sans overflow-y-auto">
 
         {/* Edit container */}
-        <div className="w-full min-h-screen sm:min-h-0 sm:max-w-lg bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] overflow-y-auto">
+        <div
+          style={getIosTopInsetStyle()}
+          className="w-full min-h-screen sm:min-h-0 sm:max-w-lg bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] overflow-y-auto"
+        >
 
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-base font-bold text-gray-900">Edit Post</h3>

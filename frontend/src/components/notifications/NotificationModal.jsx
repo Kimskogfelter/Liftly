@@ -1,13 +1,12 @@
-import { Capacitor } from '@capacitor/core';
 import { FiX, FiBell, FiCheck } from "react-icons/fi";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from '../../api/axios';
+import { getIosTopInsetStyle } from '../../functions/iosSafeArea';
 
 function NotificationModal({ currentUser, notifications, setNotifications, unreadCount, setUnreadCount, onClose }) {
 
     const navigate = useNavigate();
-    const isMobileApp = Capacitor.isNativePlatform();
     const [activeFilter, setActiveFilter] = useState('all');
 
     const filteredNotifications = notifications.filter(notif => {
@@ -77,7 +76,10 @@ function NotificationModal({ currentUser, notifications, setNotifications, unrea
             <div onClick={onClose} className="fixed inset-0 bg-black/50 backdrop-blur-xs xl:bg-transparent" />
 
             {/* Slimmad panel som döljer/slukar navbaren på desktop */}
-            <div className="relative z-10 bg-[#121214] border-r xl:border border-zinc-800 w-full h-full xl:h-screen xl:w-72 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-left duration-200">
+            <div
+                style={getIosTopInsetStyle()}
+                className="relative z-10 bg-[#121214] border-r xl:border border-zinc-800 w-full h-full xl:h-screen xl:w-72 shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-left duration-200"
+            >
 
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 shrink-0">

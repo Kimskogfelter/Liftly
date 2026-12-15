@@ -10,6 +10,7 @@ import PostCategoryPicker from "./PostCategoryPicker";
 import PostHashtagInput from "./PostHashtagInput";
 import { Capacitor } from "@capacitor/core";
 import { Camera } from "@capacitor/camera";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 const DEFAULT_CROP = { x: 50, y: 20, zoom: 1 };
 // Matchar maxantalet filer i upload.array("media", 10) på backend
@@ -203,7 +204,10 @@ function CreatePostModal({ onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4 font-sans overflow-y-auto">
-      <div className="w-full min-h-screen sm:min-h-0 sm:max-w-md sm:max-h-[90vh] bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:pt-5 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left overflow-y-auto">
+      <div
+        style={getIosTopInsetStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-md sm:max-h-[90vh] bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:pt-5 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-bold text-gray-900">
             {showRecipeView ? "Add Recipe" : "Create Post"}

@@ -5,7 +5,7 @@ import { useState, useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import api from "../../api/axios";
 import { createAppSocket, disconnectAppSocket } from "../../api/socket";
-import { Capacitor } from "@capacitor/core";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 function AppLayout({ currentUser, setCurrentUser }) {
     const [showCreatePost, setShowCreatePost] = useState(false);
@@ -13,7 +13,6 @@ function AppLayout({ currentUser, setCurrentUser }) {
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount] = useState(0);
     const navigate = useNavigate();
-    const isIOS = Capacitor.getPlatform() === "ios";
 
     const handleOpenCreatePost = () => {
         if (!currentUser) {
@@ -110,14 +109,7 @@ function AppLayout({ currentUser, setCurrentUser }) {
                 />
             )}
 
-            <main
-                style={
-                    isIOS
-                        ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
-                        : undefined
-                }
-                className="flex-1"
-            >
+            <main style={getIosTopInsetStyle()} className="flex-1">
                 <Outlet />
             </main>
         </div>

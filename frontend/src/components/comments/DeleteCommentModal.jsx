@@ -48,7 +48,7 @@ function DeleteCommentModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans bg-black/20"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans bg-black/40 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div

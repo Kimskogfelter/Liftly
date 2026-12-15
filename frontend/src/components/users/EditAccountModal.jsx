@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/axios";
 import { FiX } from "react-icons/fi";
+import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
 
 function EditAccountModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
     const [username, setUsername] = useState(currentUser?.username || "");
@@ -72,6 +73,7 @@ function EditAccountModal({ onClose, currentUser, setCurrentUser, getUserInfo })
             onClick={onClose}
         >
             <div
+                style={getIosTopInsetStyle()}
                 className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 text-gray-800 relative shadow-none sm:shadow-xl"
                 onClick={(e) => e.stopPropagation()}
             >
