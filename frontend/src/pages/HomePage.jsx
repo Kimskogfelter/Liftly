@@ -218,8 +218,8 @@ function HomePage({ currentUser, setCurrentUser }) {
     () =>
       activeTab === "posts"
         ? filterBlockedPosts(posts, currentUser).filter(
-            (p) => !blockedByIds.includes(String(p.createdBy?._id || p.createdBy))
-          )
+          (p) => !blockedByIds.includes(String(p.createdBy?._id || p.createdBy))
+        )
         : visibleFollowingPosts,
     [activeTab, posts, visibleFollowingPosts, currentUser, blockedByIds]
   );
@@ -228,43 +228,39 @@ function HomePage({ currentUser, setCurrentUser }) {
     <section
       style={
         isIOS
-          ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 3.5rem)" }
+          ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
           : undefined
       }
-      className={`flex-1 max-w-2xl mx-auto pb-10 min-h-screen xl:pt-0 ${
-        isIOS ? "" : "pt-14"
-      }`}
+      className={`flex-1 max-w-2xl mx-auto pb-10 min-h-screen xl:pt-0 ${isIOS ? "" : "pt-14"
+        }`}
     >
       {/* TABS */}
       <div
         style={
           isIOS
-            ? { top: "calc(max(env(safe-area-inset-top), 44px)" }
+            ? { top: "max(env(safe-area-inset-top), 44px)" }
             : undefined
         }
-        className={`sticky bg-white/95 z-30 pt-0 xl:pt-0 mb-6 xl:mb-6 border-b border-gray-100 ${
-          isIOS ? "" : "top-14 xl:top-0 bg-white/80 backdrop-blur-md"
-        }`}
+        className={`sticky bg-white/95 z-30 pt-0 xl:pt-0 mb-6 xl:mb-6 border-b border-gray-100 ${isIOS ? "" : "top-14 xl:top-0 bg-white/80 backdrop-blur-md"
+          }`}
       >
         <div className="max-w-2xl mx-auto flex">
           <button
             onClick={() => setActiveTab("posts")}
-            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${
-              activeTab === "posts"
+            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "posts"
                 ? "border-gray-800 text-gray-800"
                 : "border-transparent text-gray-400 hover:text-gray-600"
-            }`}
+              }`}
           >
             All
           </button>
 
           <button
             onClick={() => setActiveTab("following")}
-            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${
-              activeTab === "following"
+            className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "following"
                 ? "border-gray-800 text-gray-800"
                 : "border-transparent text-gray-400 hover:text-gray-600"
-            }`}
+              }`}
           >
             Following
           </button>
