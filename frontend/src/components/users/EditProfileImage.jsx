@@ -5,7 +5,7 @@ import { SlPicture } from "react-icons/sl";
 import { IoClose } from "react-icons/io5";
 import { Capacitor } from '@capacitor/core';
 import { Camera } from '@capacitor/camera';
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function EditProfileImage({ onClose, currentUser, setCurrentUser, getUserInfo }) {
 
@@ -76,8 +76,8 @@ function EditProfileImage({ onClose, currentUser, setCurrentUser, getUserInfo })
         <>
             <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/40 backdrop-blur-sm p-0 sm:p-4 font-sans overflow-y-auto">
                 <div
-                    style={getIosTopInsetStyle()}
-                    className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 animate-in fade-in zoom-in-95 duration-150"
+                    style={getIosModalTopBorderStyle()}
+                    className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 animate-in fade-in zoom-in-95 duration-150"
                 >
 
                     <div className="flex items-center justify-between mb-3">

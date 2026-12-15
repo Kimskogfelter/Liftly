@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import api from "../../api/axios";
 import { IoClose } from "react-icons/io5";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function ShareCalendarModal({ calendarData, onClose, onShared }) {
     const [content, setContent] = useState("");
@@ -41,8 +41,8 @@ function ShareCalendarModal({ calendarData, onClose, onShared }) {
             onClick={onClose}
         >
             <div
-                style={getIosTopInsetStyle()}
-                className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-5 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left relative"
+                style={getIosModalTopBorderStyle()}
+                className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-5 shadow-none sm:shadow-2xl border-0 sm:border border-gray-100 text-left relative"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex justify-between items-center mb-3">

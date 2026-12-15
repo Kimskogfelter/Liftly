@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import api from "../../api/axios";
 import { FiTrash2, FiPlus } from "react-icons/fi";
 import { IoClose } from "react-icons/io5";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function EditWorkoutModal({ onClose, handleEditWorkout, workout, currentUser }) {
     const workoutId = workout._id;
@@ -135,8 +135,8 @@ function EditWorkoutModal({ onClose, handleEditWorkout, workout, currentUser }) 
             onClick={onClose}
         >
             <div
-                style={getIosTopInsetStyle()}
-                className="w-full min-h-screen sm:min-h-0 sm:max-w-lg bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[85vh] overflow-y-auto"
+                style={getIosModalTopBorderStyle()}
+                className="w-full min-h-screen sm:min-h-0 sm:max-w-lg bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[85vh] overflow-y-auto"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between mb-3">

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import api from "../../api/axios";
 import { FiMail, FiSend, FiCheckCircle, FiX } from "react-icons/fi";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function ContactModal({ onClose }) {
     const [formData, setFormData] = useState({
@@ -51,8 +51,8 @@ function ContactModal({ onClose }) {
     return createPortal(
         <div className={backdropClasses} onClick={onClose}>
             <div
-                style={getIosTopInsetStyle()}
-                className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
+                style={getIosModalTopBorderStyle()}
+                className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}

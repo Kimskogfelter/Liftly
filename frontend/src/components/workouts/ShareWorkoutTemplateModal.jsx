@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { IoClose } from "react-icons/io5";
 import { LuDumbbell } from "react-icons/lu";
 import api from "../../api/axios";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 // ============================================================================
 // KOMPONENT: SHAREWORKOUTTEMPLATEMODAL
@@ -100,8 +100,8 @@ function ShareWorkoutTemplateModal({ workout, currentUser, onClose, onShared }) 
       onClick={onClose}
     >
       <div
-        style={getIosTopInsetStyle()}
-        className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-6 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col"
+        style={getIosModalTopBorderStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-md bg-white rounded-none sm:rounded-lg p-4 pt-4 sm:p-5 shadow-none sm:shadow-xl border-0 sm:border border-gray-100 text-left sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="overflow-y-auto pr-0.5 flex flex-col">

@@ -4,7 +4,7 @@ import api from '../../api/axios';
 import ProfileImage from './ProfileImage';
 import { handleFollowUserToggle } from '../../functions/user/handleFollowUserToggle';
 import { IoClose } from 'react-icons/io5';
-import { getIosTopInsetStyle } from '../../functions/iosSafeArea';
+import { getIosModalTopBorderStyle } from '../../functions/iosSafeArea';
 
 export const FollowModal = ({
     userId,
@@ -87,19 +87,19 @@ export const FollowModal = ({
             onClick={onClose}
         >
             <div
-                style={getIosTopInsetStyle()}
+                style={getIosModalTopBorderStyle()}
                 className="bg-white w-full h-full sm:h-auto sm:max-w-sm sm:max-h-[80vh] rounded-none sm:rounded-xl shadow-xl overflow-hidden flex flex-col font-sans"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="relative flex items-center justify-center px-5 pt-6 pb-3 sm:pt-4 border-b border-gray-50 sm:border-none">
+                <div className="relative flex items-center justify-center px-5 pt-4 pb-3 sm:pt-4 border-b border-gray-50 sm:border-none">
                     <h3 className="font-bold text-base text-gray-900 truncate max-w-[75%]">
                         {username ? `@${username}` : 'Connections'}
                     </h3>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="absolute right-4 top-5 sm:top-3.5 text-gray-400 hover:text-black p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+                        className="absolute right-4 top-3.5 text-gray-400 hover:text-black p-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
                     >
                         <IoClose size={22} />
                     </button>

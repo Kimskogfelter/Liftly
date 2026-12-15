@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { FiAlertTriangle, FiX } from "react-icons/fi";
 import api from "../../api/axios";
 import { useNavigate } from "react-router-dom";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function DeleteAccountModal({ onClose, currentUser, setCurrentUser }) {
   const [password, setPassword] = useState("");
@@ -44,8 +44,8 @@ function DeleteAccountModal({ onClose, currentUser, setCurrentUser }) {
   return createPortal(
     <div className={backdropClasses} onClick={onClose}>
       <div
-        style={getIosTopInsetStyle()}
-        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 text-gray-800 relative shadow-none sm:shadow-xl animate-in zoom-in-95 duration-150"
+        style={getIosModalTopBorderStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-6 text-gray-800 relative shadow-none sm:shadow-xl animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

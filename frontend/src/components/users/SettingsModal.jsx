@@ -8,7 +8,7 @@ import ChangePasswordModal from "./ChangePasswordModal";
 import BlockedUsersModal from "./BlockedUsersModal";
 import { FiUser, FiLock, FiTrash2, FiX, FiMail, FiShield, FiLogOut, FiSlash } from "react-icons/fi";
 import { logout } from "../../functions/user/logout";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -29,8 +29,8 @@ function SettingsModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
   return createPortal(
     <div className={backdropClasses} onClick={onClose}>
       <div
-        style={getIosTopInsetStyle()}
-        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
+        style={getIosModalTopBorderStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">

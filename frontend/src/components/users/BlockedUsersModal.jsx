@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { FiX } from "react-icons/fi";
 import api from "../../api/axios";
 import ProfileImage from "./ProfileImage";
-import { getIosTopInsetStyle } from "../../functions/iosSafeArea";
+import { getIosModalTopBorderStyle } from "../../functions/iosSafeArea";
 
 function BlockedUsersModal({ onClose, currentUser, setCurrentUser, getUserInfo }) {
   const [blockedUsers, setBlockedUsers] = useState([]);
@@ -70,8 +70,8 @@ function BlockedUsersModal({ onClose, currentUser, setCurrentUser, getUserInfo }
   return createPortal(
     <div className={backdropClasses} onClick={onClose}>
       <div
-        style={getIosTopInsetStyle()}
-        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-6 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
+        style={getIosModalTopBorderStyle()}
+        className="w-full min-h-screen sm:min-h-0 sm:max-w-sm bg-white rounded-none sm:rounded-lg p-5 pt-4 sm:p-6 text-gray-800 relative animate-in zoom-in-95 duration-150 shadow-none sm:shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
