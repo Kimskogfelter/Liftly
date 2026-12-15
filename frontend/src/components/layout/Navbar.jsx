@@ -238,7 +238,11 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           1. MOBILVY (Topplist + Bottenmeny)
           ========================================================================= */}
       <div className="block xl:hidden">
-        <header style={isIOS ? { paddingTop: "env(safe-area-inset-top)" } : undefined} className="fixed top-0 left-0 w-full h-14 bg-[#0D0D0E] border-b border-zinc-800 flex items-center justify-between px-4 z-50">
+        <header style={
+          isIOS
+            ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
+            : undefined
+        } className="fixed top-0 left-0 w-full h-14 bg-[#0D0D0E] border-b border-zinc-800 flex items-center justify-between px-4 z-50">
           {/* Kategoriväljare i mobilens topplist */}
           <div className="relative" ref={dropdownRef}>
             <button
@@ -365,8 +369,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           <Link
             to="/search"
             className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isSearchActive
-                ? "bg-zinc-900 text-white font-semibold"
-                : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
+              ? "bg-zinc-900 text-white font-semibold"
+              : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
               }`}
           >
             <CiSearch size={16} className="shrink-0" />
@@ -380,8 +384,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
               <Link
                 to={profilePath}
                 className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isProfileActive
-                    ? "bg-zinc-900 text-white font-semibold"
-                    : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
+                  ? "bg-zinc-900 text-white font-semibold"
+                  : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
                   }`}
               >
                 <div
@@ -398,8 +402,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
               <Link
                 to="/savedPosts"
                 className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isSavedActive
-                    ? "bg-zinc-900 text-white font-semibold"
-                    : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
+                  ? "bg-zinc-900 text-white font-semibold"
+                  : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
                   }`}
               >
                 <FiBookmark size={16} className="shrink-0" />
@@ -411,8 +415,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
               <Link
                 to="/training"
                 className={`flex items-center gap-2.5 w-full py-2 px-2 rounded-lg transition-all ${isTrainingActive
-                    ? "bg-zinc-900 text-white font-semibold"
-                    : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
+                  ? "bg-zinc-900 text-white font-semibold"
+                  : "text-zinc-400 hover:text-white md:hover:bg-zinc-900/50 font-medium"
                   }`}
               >
                 <IoBarbellOutline size={16} className="shrink-0" />
@@ -458,8 +462,8 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
                 type="button"
                 onClick={() => setIsDesktopDropdownOpen((prev) => !prev)}
                 className={`w-full text-xs px-2 py-1.5 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${isCategoryActive
-                    ? "bg-zinc-900 text-white font-semibold"
-                    : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
+                  ? "bg-zinc-900 text-white font-semibold"
+                  : "text-zinc-400 hover:text-white hover:bg-zinc-900/50 font-medium"
                   }`}
               >
                 <span>All</span>
