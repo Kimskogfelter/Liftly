@@ -11,7 +11,7 @@ export const getIosTopInsetStyle = () =>
 export const getIosModalTopBorderStyle = () =>
   isIosPlatform()
     ? {
-        paddingTop: "max(env(safe-area-inset-top), 44px)",
+        // paddingTop: "max(env(safe-area-inset-top), 44px)",
         borderTop: "max(env(safe-area-inset-top), 44px) solid #0D0D0E",
       }
     : undefined;
