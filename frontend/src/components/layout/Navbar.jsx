@@ -238,60 +238,65 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           1. MOBILVY (Topplist + Bottenmeny)
           ========================================================================= */}
       <div className="block xl:hidden">
-        <header style={
-          isIOS
-            ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
-            : undefined
-        } className="fixed top-0 left-0 w-full h-14 bg-[#0D0D0E] border-b border-zinc-800 flex items-center justify-between px-4 z-50">
-          {/* Kategoriväljare i mobilens topplist */}
-          <div className="relative" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className={`text-xs bg-zinc-900 border rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 focus:outline-none cursor-pointer transition-colors ${isCategoryActive ? "border-zinc-600 text-white" : "border-zinc-800 text-zinc-300"
-                }`}
-            >
-              <span>Categories</span>
-              <FiChevronDown size={12} className="text-zinc-400" />
-            </button>
-
-            {isDropdownOpen && renderCategoryMenu(false)}
-          </div>
-
-          {/* Sök samt notiser (inloggad) eller logga in (utloggad) */}
-          <div className="flex items-center gap-1.5">
-            <Link
-              to="/search"
-              className={`p-2 transition-colors ${isSearchActive ? "text-white" : "text-zinc-400 hover:text-white"
-                }`}
-              aria-label="Search"
-            >
-              <CiSearch size={22} />
-            </Link>
-
-            {currentUser ? (
+        <header
+          style={
+            isIOS
+              ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
+              : undefined
+          }
+          className="fixed top-0 left-0 w-full bg-[#0D0D0E] border-b border-zinc-800 z-50"
+        >
+          <div className="h-14 flex items-center justify-between px-4">
+            {/* Kategoriväljare i mobilens topplist */}
+            <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={onOpenNotifications}
-                className="text-zinc-400 hover:text-white p-2 transition-colors cursor-pointer relative"
-                title="Notifications"
-                aria-label="Notifications"
+                onClick={() => setIsDropdownOpen((prev) => !prev)}
+                className={`text-xs bg-zinc-900 border rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 focus:outline-none cursor-pointer transition-colors ${isCategoryActive ? "border-zinc-600 text-white" : "border-zinc-800 text-zinc-300"
+                  }`}
               >
-                <FiBell size={20} />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 bg-red-500 text-white text-[9px] font-bold px-1 min-w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-[#0D0D0E]">
-                    {unreadCount}
-                  </span>
-                )}
+                <span>Categories</span>
+                <FiChevronDown size={12} className="text-zinc-400" />
               </button>
-            ) : (
+
+              {isDropdownOpen && renderCategoryMenu(false)}
+            </div>
+
+            {/* Sök samt notiser (inloggad) eller logga in (utloggad) */}
+            <div className="flex items-center gap-1.5">
               <Link
-                to="/login"
-                className="text-xs font-semibold bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-lg hover:bg-zinc-700 transition-colors"
+                to="/search"
+                className={`p-2 transition-colors ${isSearchActive ? "text-white" : "text-zinc-400 hover:text-white"
+                  }`}
+                aria-label="Search"
               >
-                Log in
+                <CiSearch size={22} />
               </Link>
-            )}
+
+              {currentUser ? (
+                <button
+                  type="button"
+                  onClick={onOpenNotifications}
+                  className="text-zinc-400 hover:text-white p-2 transition-colors cursor-pointer relative"
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <FiBell size={20} />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 bg-red-500 text-white text-[9px] font-bold px-1 min-w-4 h-4 flex items-center justify-center rounded-full ring-2 ring-[#0D0D0E]">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="text-xs font-semibold bg-zinc-800 text-zinc-200 px-2.5 py-1 rounded-lg hover:bg-zinc-700 transition-colors"
+                >
+                  Log in
+                </Link>
+              )}
+            </div>
           </div>
         </header>
 
