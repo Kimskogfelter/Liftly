@@ -36,6 +36,7 @@ function CommentCard({
     const [showReplyInput, setShowReplyInput] = useState(false);
     const [replyContent, setReplyContent] = useState("");
     const [replyToUser, setReplyToUser] = useState("");
+    const [replyTarget, setReplyTarget] = useState(null);
     const [replies, setReplies] = useState(comment.replies || []);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [replyError, setReplyError] = useState("");
@@ -100,6 +101,7 @@ function CommentCard({
     const handleReplyToComment = () => {
         const username = comment.createdBy?.username || "";
         setReplyToUser(username);
+        setReplyTarget(null);
         setReplyContent(`@${username} `);
         setShowReplyInput(true);
     };
@@ -108,7 +110,12 @@ function CommentCard({
     const handleReplyToReply = (targetReply) => {
         requireAuth(() => {
             const username = targetReply.createdBy?.username || "";
+            const targetUserId = targetReply.createdBy?._id || targetReply.createdBy || null;
             setReplyToUser(username);
+            setReplyTarget({
+                parentReplyId: targetReply._id || null,
+                replyToUserId: targetUserId,
+            });
             setReplyContent(`@${username} `);
             setShowReplyInput(true);
         });
@@ -125,6 +132,8 @@ function CommentCard({
         try {
             const response = await api.post(`/posts/comments/${comment._id}/reply`, {
                 content: replyContent,
+                ...(replyTarget?.parentReplyId ? { parentReplyId: replyTarget.parentReplyId } : {}),
+                ...(replyTarget?.replyToUserId ? { replyToUserId: replyTarget.replyToUserId } : {}),
             });
 
             const createdReply = response.data.reply;
@@ -138,6 +147,7 @@ function CommentCard({
 
             setReplyContent("");
             setReplyToUser("");
+            setReplyTarget(null);
             setShowReplyInput(false);
         } catch (err) {
             const errorResponse = err.response?.data;
@@ -176,6 +186,7 @@ function CommentCard({
             if (showReplyInput) {
                 setShowReplyInput(false);
                 setReplyContent("");
+                setReplyTarget(null);
             } else {
                 handleReplyToComment();
             }
@@ -188,7 +199,7 @@ function CommentCard({
     return (
         <section
             id={`comment-${comment._id}`}
-            className="scroll-mt-24 w-full max-w-lg mx-auto p-3 rounded-xl font-sans text-left border-b border-gray-50 flex flex-col gap-2 bg-white"
+            className="scroll-mt-24 w-full max-w-lg mx-auto p-3 rounded-xl font-sans text-left border-b border-gray-50 flex flex-col gap-2 bg-white overflow-x-hidden"
         >
             {/* HUVUDKOMMENTAR */}
             <div
@@ -275,13 +286,13 @@ function CommentCard({
                         placeholder={`Replying to @${replyToUser}...`}
                         value={replyContent}
                         onChange={(e) => setReplyContent(e.target.value)}
-                        className="flex-1 text-xs bg-gray-100/70 focus:bg-gray-100 rounded-full px-3.5 py-1.5 focus:outline-none transition-all placeholder:text-gray-400"
+                        className="flex-1 min-w-0 text-xs bg-gray-100/70 focus:bg-gray-100 rounded-full px-3.5 py-1.5 focus:outline-none transition-all placeholder:text-gray-400"
                         autoFocus
                     />
                     <button
                         type="submit"
                         disabled={isSubmitting || !replyContent.trim()}
-                        className="text-xs font-bold text-black hover:text-gray-600 disabled:opacity-30 cursor-pointer transition-opacity"
+                        className="text-xs font-bold text-black hover:text-gray-600 disabled:opacity-30 cursor-pointer transition-opacity shrink-0"
                     >
                         {isSubmitting ? "Post..." : "Post"}
                     </button>
@@ -296,7 +307,7 @@ function CommentCard({
 
             {/* LISTA ÖVER SVAR (REPLIES) */}
             {replies.length > 0 && (
-                <div className="pl-6 space-y-2 mt-1 border-l-2 border-gray-100 ml-3">
+                <div className="pl-6 space-y-2 mt-1 border-l-2 border-gray-100 ml-3 min-w-0">
                     {replies.map((reply) => {
                         const isReplyHighlighted =
                             Boolean(focusedReplyId) &&
@@ -306,7 +317,7 @@ function CommentCard({
                             <div
                                 key={reply._id}
                                 id={`reply-${reply._id}`}
-                                className={`scroll-mt-24 p-2 rounded-xl transition-colors duration-700 ease-out ${
+                                className={`scroll-mt-24 p-2 rounded-xl transition-colors duration-700 ease-out min-w-0 ${
                                     isReplyHighlighted ? "bg-gray-100" : "bg-transparent"
                                 }`}
                             >

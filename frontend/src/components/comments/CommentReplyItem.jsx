@@ -70,14 +70,14 @@ function CommentReplyItem({
 
     return (
         <>
-            <div className="flex items-start gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
                 {/* Profilbild */}
                 <div className="w-6 h-6 rounded-full overflow-hidden object-cover shrink-0 mt-0.5">
                     <ProfileImage profileImage={reply.createdBy?.profileImage} />
                 </div>
 
                 {/* Svarstext, användarlänk och åtgärder */}
-                <div className="flex-1 text-xs text-gray-800 leading-relaxed wrap-break-word">
+                <div className="flex-1 min-w-0 text-xs text-gray-800 leading-relaxed wrap-break-word">
                     <Link
                         to={`/users/${reply.createdBy?._id}`}
                         className="font-bold text-black hover:underline mr-1.5 inline-block text-[11px]"

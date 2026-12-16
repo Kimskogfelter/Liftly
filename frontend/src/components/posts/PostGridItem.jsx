@@ -32,7 +32,14 @@ function PostGridItem({ post }) {
       0
     ) || 0;
 
-  const displayCategory = post.subCategory || post.category || "General";
+  const baseCategory = post.category || "General";
+  const hasSpecificGenre =
+    Boolean(post.subCategory) &&
+    post.subCategory.trim().toLowerCase() !== "other" &&
+    post.subCategory !== post.category;
+
+  // Visar specifik underkategori/genre om sådan finns, annars enhetligt huvudkategorin
+  const displayCategory = hasSpecificGenre ? post.subCategory : baseCategory;
 
   return (
     <Link

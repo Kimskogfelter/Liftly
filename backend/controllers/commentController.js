@@ -215,7 +215,7 @@ export const getComments = async (req, res, next) => {
 export const replyComment = async (req, res, next) => {
     try {
         const { commentId } = req.params;
-        const { content } = req.body;
+        const { content, replyToUserId, parentReplyId } = req.body;
 
         // Validera input
         if (!content) {
@@ -238,6 +238,29 @@ export const replyComment = async (req, res, next) => {
             return next(new HttpError("Comment not found", 404));
         }
 
+        // Avgör om svaret riktar sig mot en specifik reply i tråden (via parentReplyId, replyToUserId eller @mention)
+        let explicitTargetUserId = null;
+        if (parentReplyId && mongoose.Types.ObjectId.isValid(parentReplyId)) {
+            const targetReply = comment.replies.id(parentReplyId);
+            if (targetReply?.createdBy) {
+                explicitTargetUserId = targetReply.createdBy.toString();
+            }
+        }
+        if (!explicitTargetUserId && replyToUserId && mongoose.Types.ObjectId.isValid(replyToUserId)) {
+            explicitTargetUserId = replyToUserId.toString();
+        }
+        if (!explicitTargetUserId) {
+            const mentionMatch = content.trim().match(/^@([a-zA-Z0-9_]+)/);
+            if (mentionMatch?.[1]) {
+                const mentionedUser = await User.findOne({
+                    username: { $regex: new RegExp(`^${mentionMatch[1]}$`, "i") }
+                }).select("_id");
+                if (mentionedUser?._id) {
+                    explicitTargetUserId = mentionedUser._id.toString();
+                }
+            }
+        }
+
         // Skapa nytt reply-objekt
         const newReply = {
             createdBy: req.user.id,
@@ -257,51 +280,64 @@ export const replyComment = async (req, res, next) => {
         // Hämta det nyss skapade svaret (det sista i arrayen)
         const addedReply = comment.replies[comment.replies.length - 1];
 
-        // --- SKICKA NOTIS TILL KOMMENTARENS ÄGARE ---
-        if (comment.createdBy.toString() !== req.user.id) {
-            const [commentOwner, replyingUser] = await Promise.all([
-                User.findById(comment.createdBy),
-                User.findById(req.user.id)
-            ]);
+        // --- SKICKA NOTIS OCH PUSH TILL RÄTT MOTTAGARE (SVARAD REPLY-ÄGARE OCH/ELLER KOMMENTARSÄGARE) ---
+        const senderId = req.user.id.toString();
+        const commentOwnerId = comment.createdBy.toString();
 
+        // Samla unika mottagare som inte är avsändaren själv
+        const recipientIds = new Set();
+        if (explicitTargetUserId && explicitTargetUserId !== senderId) {
+            recipientIds.add(explicitTargetUserId);
+        }
+        if (commentOwnerId !== senderId) {
+            recipientIds.add(commentOwnerId);
+        }
+
+        if (recipientIds.size > 0) {
+            const replyingUser = await User.findById(req.user.id);
             const replierName = replyingUser?.username || "Someone";
-
-            // 1. Skapa in-app-notis i databasen
-            const newNotification = await Notification.create({
-                recipient: comment.createdBy,
-                sender: req.user.id,
-                type: 'comment',
-                message: 'replied to your comment.',
-                post: comment.post,
-                comment: comment._id,
-                replyId: addedReply?._id || null
-            });
-
-            // Populera sender så att username och profileImage följer med i realtid
-            const populatedNotification = await Notification.findById(newNotification._id)
-                .populate("sender", "username profileImage");
-
-            // 2. Skicka i realtid via Socket.io
             const io = req.app.get('io');
-            if (io) {
-                io.to(comment.createdBy.toString()).emit('newNotification', populatedNotification);
-            }
 
-            // 3. Skicka push-notis (om användaren är utanför appen)
-            if (commentOwner && commentOwner.pushTokens && commentOwner.pushTokens.length > 0) {
-                await sendPushNotification(
-                    commentOwner.pushTokens,
-                    'Liftly',
-                    `${replierName} replied to your comment!`,
-                    {
-                        type: "reply",
-                        route: `/posts/${comment.post.toString()}`,
-                        postId: comment.post.toString(),
-                        commentId: comment._id.toString(),
-                        ...(addedReply?._id ? { replyId: addedReply._id.toString() } : {}),
-                        notificationId: newNotification._id.toString(),
-                    }
-                );
+            for (const recipientId of recipientIds) {
+                const recipientUser = await User.findById(recipientId);
+                if (!recipientUser) continue;
+
+                // 1. Skapa in-app-notis i databasen
+                const newNotification = await Notification.create({
+                    recipient: recipientId,
+                    sender: req.user.id,
+                    type: 'comment',
+                    message: 'replied to your comment.',
+                    post: comment.post,
+                    comment: comment._id,
+                    replyId: addedReply?._id || null
+                });
+
+                // Populera sender så att username och profileImage följer med i realtid
+                const populatedNotification = await Notification.findById(newNotification._id)
+                    .populate("sender", "username profileImage");
+
+                // 2. Skicka i realtid via Socket.io
+                if (io) {
+                    io.to(recipientId.toString()).emit('newNotification', populatedNotification);
+                }
+
+                // 3. Skicka push-notis (om användaren har sparade pushTokens)
+                if (recipientUser.pushTokens && recipientUser.pushTokens.length > 0) {
+                    await sendPushNotification(
+                        recipientUser.pushTokens,
+                        'Liftly',
+                        `${replierName} replied to your comment!`,
+                        {
+                            type: "reply",
+                            route: `/posts/${comment.post.toString()}`,
+                            postId: comment.post.toString(),
+                            commentId: comment._id.toString(),
+                            ...(addedReply?._id ? { replyId: addedReply._id.toString() } : {}),
+                            notificationId: newNotification._id.toString(),
+                        }
+                    );
+                }
             }
         }
 

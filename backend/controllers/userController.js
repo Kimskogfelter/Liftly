@@ -225,8 +225,9 @@ export const verifyEmail = async (req, res, next) => {
 
 export const loginUser = async (req, res, next) => {
     try {
-        // 1. Hämta indata
-        const { username, password } = req.body;
+        // 1. Hämta indata (samt ev. flagga för native-klient)
+        const { username, password, isNative } = req.body;
+        const isNativeClient = Boolean(isNative) || req.headers["x-client-platform"] === "native";
 
         // 2. Validera fält
         if (!username || !password) {
@@ -267,9 +268,10 @@ export const loginUser = async (req, res, next) => {
             maxAge: 30 * 24 * 60 * 60 * 1000 // 30 dagar
         });
 
-        // 8. Skicka svar till klienten
+        // 8. Skicka svar till klienten (skicka även refreshToken i body för native-klient där cookies kan blockeras cross-origin)
         return res.status(200).json({
             token,
+            ...(isNativeClient ? { refreshToken } : {}),
             id: user._id,
             username: user.username,
             email: user.email,
@@ -292,20 +294,35 @@ export const loginUser = async (req, res, next) => {
 // POST req: api/users/logout
 export const logoutUser = async (req, res, next) => {
     try {
-        const refreshToken = req.cookies.refreshToken;
+        // Hämta refreshToken från HttpOnly-cookie (webb) eller request body (native)
+        const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
+        const tokenToRemove = req.body?.pushToken || req.body?.fcmToken;
 
         if (refreshToken) {
             // 1. Dekryptera token för att hitta användarens ID (om den är giltig)
             try {
                 const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-                // 2. Ta bort just denna refresh token från användarens array i MongoDB
-                await User.findByIdAndUpdate(decoded.id, {
-                    $pull: { refreshTokens: { token: refreshToken } }
-                });
+                const updateFields = {
+                    $pull: {
+                        refreshTokens: { token: refreshToken },
+                        ...(tokenToRemove ? { pushTokens: { token: tokenToRemove } } : {})
+                    }
+                };
+
+                // 2. Ta bort refresh token (och ev. enhetens pushToken) från användaren i MongoDB
+                await User.findByIdAndUpdate(decoded.id, updateFields);
             } catch (err) {
                 // Om tokenen redan var utgången behöver vi inte bry oss om DB-städingen
             }
+        }
+
+        // Fallback: om requesten har autentiserad req.user (t.ex. Bearer-token) men ingen cookie,
+        // städa ändå bort pushtoken om den skickades med
+        if (tokenToRemove && req.user?.id) {
+            await User.findByIdAndUpdate(req.user.id, {
+                $pull: { pushTokens: { token: tokenToRemove } }
+            });
         }
 
         // 3. Rensa HttpOnly-cookien i webbläsaren
@@ -1289,8 +1306,11 @@ export const resetPassword = async (req, res, next) => {
 
 export const refreshToken = async (req, res, next) => {
     try {
-        // 1. Hämta refreshToken från cookien
-        const refreshToken = req.cookies.refreshToken;
+        // Avgör om anropet kommer från en native-klient (Capacitor)
+        const isNativeClient = Boolean(req.body?.isNative) || req.headers["x-client-platform"] === "native";
+
+        // 1. Hämta refreshToken från cookien (webb) eller request body (native)
+        const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
         if (!refreshToken) {
             return next(new HttpError("Refresh Token missing", 401));
@@ -1344,15 +1364,18 @@ export const refreshToken = async (req, res, next) => {
             maxAge: 30 * 24 * 60 * 60 * 1000 // 30 dagar
         });
 
-        // 8. Skicka tillbaka den nya access token till klienten
-        return res.status(200).json({ token: newToken });
+        // 8. Skicka tillbaka den nya access token till klienten (samt roterad refreshToken vid native-anrop)
+        return res.status(200).json({
+            token: newToken,
+            ...(isNativeClient ? { refreshToken: newRefreshToken } : {})
+        });
 
     } catch (error) {
         return next(new HttpError(error.message || "Internal server error", 500));
     }
 };
 
-// ---------------------------- SAVE PUSH TOKEN --------------------------- 
+// ---------------------------- SAVE PUSH TOKEN ---------------------------
 // POST req: api/users/save-push-token
 // PROTECTED
 export const savePushToken = async (req, res, next) => {
@@ -1370,12 +1393,19 @@ export const savePushToken = async (req, res, next) => {
             return next(new HttpError('User not found', 404));
         }
 
-        // 2. Ta bort en eventuell gammal kopia av samma token så vi slipper dubbletter
+        // 2. Ta bort denna push-token från ALLA ANDRA användare så en enhet
+        // bara är kopplad till det senast inloggade kontot
+        await User.updateMany(
+            { _id: { $ne: userId } },
+            { $pull: { pushTokens: { token: token } } }
+        );
+
+        // 3. Ta bort en eventuell gammal kopia på den aktuella användaren så vi slipper dubbletter
         await User.findByIdAndUpdate(userId, {
             $pull: { pushTokens: { token: token } }
         });
 
-        // 3. Lägg till den uppdaterade token med plattform
+        // 4. Lägg till den uppdaterade token med plattform på den inloggade användaren
         await User.findByIdAndUpdate(
             userId,
             {

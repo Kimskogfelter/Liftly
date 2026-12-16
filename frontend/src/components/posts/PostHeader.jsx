@@ -45,7 +45,7 @@ const PostHeader = ({
                 </div>
             </div>
 
-            {/* Höger sida: kategorimärke och knapp för inläggsåtgärder (...) */}
+            {/* Höger sida: huvudkategori och knapp för inläggsåtgärder (...) */}
             <div className="flex items-center gap-2 shrink-0">
                 <span className="bg-zinc-100 text-zinc-600 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">
                     {displayCategory}

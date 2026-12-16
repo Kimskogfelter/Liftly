@@ -305,7 +305,14 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
         });
     };
 
-    const displayCategory = post.subCategory || post.category || "General";
+    // Huvudbadge i header visar alltid enbart huvudkategorin
+    const displayCategory = post.category || "General";
+
+    // Specifik underkategori/genre visas på samma rad som hashtaggarna (ej "Other")
+    const hasSpecificGenre =
+        Boolean(post.subCategory) &&
+        post.subCategory.trim().toLowerCase() !== "other" &&
+        post.subCategory !== post.category;
 
     // ------------------------------------------------------------------------
     // RENDERING
@@ -345,15 +352,21 @@ function PostCard({ post, currentUser, setCurrentUser, handleEditPost, handleDel
                             setFullsizeImage={setFullsizeImage}
                         />
 
-                        {/* 2b. Brödtext och hashtags */}
+                        {/* 2b. Brödtext, eventuell specifik genre och hashtags */}
                         <div className="mb-2 px-0.5 space-y-1">
                             <p className={`${isDetailView ? "" : "line-clamp-2 overflow-hidden"} text-xs text-gray-800 font-normal leading-relaxed whitespace-pre-wrap`}>
                                 {post.content}
                             </p>
 
-                            {post.hashtags && post.hashtags.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                                    {post.hashtags.map((hashtag, index) => {
+                            {(hasSpecificGenre || (post.hashtags && post.hashtags.length > 0)) && (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    {hasSpecificGenre && (
+                                        <span className="inline-flex items-center text-[11px] font-medium text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-md">
+                                            {post.subCategory}
+                                        </span>
+                                    )}
+
+                                    {post.hashtags?.map((hashtag, index) => {
                                         const cleanTag = hashtag.startsWith('#') ? hashtag.slice(1) : hashtag;
                                         const displayTag = hashtag.startsWith('#') ? hashtag : `#${hashtag}`;
 

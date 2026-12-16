@@ -17,7 +17,7 @@ const POST_CATEGORIES = [
   {
     name: "Music",
     hasSelfSubCategory: true,
-    subCategories: ["Electronic", "Rock", "HipHop", "Pop", "R&B", "Reggaeton", "Other"],
+    subCategories: ["Electronic", "Rock", "Metal", "HipHop", "Pop", "R&B", "Reggaeton", "Other"],
   },
   { name: "Activewear", subCategories: [] },
   { name: "Mindset & Recovery", subCategories: [] },

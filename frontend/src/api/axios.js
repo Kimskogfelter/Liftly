@@ -1,7 +1,9 @@
 import axios from 'axios';
+import { Capacitor } from '@capacitor/core';
 import { getApiBaseUrl } from './socket';
 
 const API_BASE_URL = getApiBaseUrl();
+const NATIVE_REFRESH_TOKEN_KEY = 'liftlyNativeRefreshToken';
 
 // Gemensam Axios-instans med cookies aktiverade för refreshToken-hantering
 const api = axios.create({
@@ -101,14 +103,30 @@ api.interceptors.response.use(
             isRefreshing = true;
 
             try {
+                // På native-plattform skickar vi även sparad refreshToken i body som fallback om cookies inte skickas med
+                const isNative = Capacitor.isNativePlatform();
+                const storedNativeRefreshToken = isNative
+                    ? localStorage.getItem(NATIVE_REFRESH_TOKEN_KEY)
+                    : null;
+
                 // Skickar refresh-cookie automatiskt tack vare withCredentials: true
                 const response = await axios.post(
                     `${API_BASE_URL}/users/refresh`,
-                    {},
-                    { withCredentials: true }
+                    isNative && storedNativeRefreshToken
+                        ? { refreshToken: storedNativeRefreshToken, isNative: true }
+                        : {},
+                    {
+                        withCredentials: true,
+                        ...(isNative ? { headers: { 'x-client-platform': 'native' } } : {})
+                    }
                 );
 
-                const { token: newAccessToken } = response.data;
+                const { token: newAccessToken, refreshToken: rotatedNativeRefreshToken } = response.data;
+
+                // Spara den roterade refresh-tokenen i native-lagringen så nästa refresh också har en giltig token
+                if (isNative && rotatedNativeRefreshToken) {
+                    localStorage.setItem(NATIVE_REFRESH_TOKEN_KEY, rotatedNativeRefreshToken);
+                }
 
                 // Uppdatera enbart access token i localStorage
                 const latestUser = JSON.parse(localStorage.getItem('currentUser')) || {};
@@ -127,6 +145,7 @@ api.interceptors.response.use(
                 processQueue(refreshError, null);
 
                 localStorage.removeItem('currentUser');
+                localStorage.removeItem(NATIVE_REFRESH_TOKEN_KEY);
                 window.dispatchEvent(new Event('userLoggedOut'));
 
                 const currentPath = window.location.pathname;

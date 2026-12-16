@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import api from '../api/axios';
 import { useNavigate, Link } from 'react-router-dom';
 import logo from '../assets/images/liftly-logo.png';
@@ -6,6 +7,8 @@ import { registerPushToken } from '../functions/user/registerPushToken';
 
 // Nyckel som används i localStorage för att spara användarnamnet om "Remember me" är ikryssat
 const REMEMBERED_USERNAME_KEY = "rememberedUsername";
+// Nyckel för att spara roterad refreshToken i native-miljö där cross-origin cookies kan utelämnas
+const NATIVE_REFRESH_TOKEN_KEY = "liftlyNativeRefreshToken";
 
 function LoginPage({ setCurrentUser }) {
   // Hämtar ev. sparat användarnamn från localStorage vid sidladdning (tom sträng om inget finns)
@@ -28,11 +31,14 @@ function LoginPage({ setCurrentUser }) {
     try {
       // Tar bort eventuella mellanslag före/efter användarnamnet
       const cleanUsername = username.trim();
+      // Kontrollera om appen körs som native-app (Android/iOS via Capacitor)
+      const isNative = Capacitor.isNativePlatform();
 
       // Skickar inloggningsuppgifter till backend
       const response = await api.post(`/users/login`, {
         username: cleanUsername,
         password,
+        isNative,
       });
 
       if (response.status === 200) {
@@ -43,9 +49,17 @@ function LoginPage({ setCurrentUser }) {
           localStorage.removeItem(REMEMBERED_USERNAME_KEY);
         }
 
+        // Separera native refreshToken från currentUser-objektet så användardatan hålls ren
+        const { refreshToken: nativeRefreshToken, ...userWithoutRefresh } = response.data;
+        if (isNative && nativeRefreshToken) {
+          localStorage.setItem(NATIVE_REFRESH_TOKEN_KEY, nativeRefreshToken);
+        } else {
+          localStorage.removeItem(NATIVE_REFRESH_TOKEN_KEY);
+        }
+
         // Sparar inloggad användardata + access token i localStorage och i App-state
-        localStorage.setItem("currentUser", JSON.stringify(response.data));
-        setCurrentUser(response.data);
+        localStorage.setItem("currentUser", JSON.stringify(userWithoutRefresh));
+        setCurrentUser(userWithoutRefresh);
 
         // Registrerar push-token för notiser vid lyckad inloggning
         registerPushToken();

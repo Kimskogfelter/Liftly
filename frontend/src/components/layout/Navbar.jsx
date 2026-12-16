@@ -190,7 +190,7 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
           </div>
           {expVal === "Music" && (
             <div className="bg-zinc-950/60 py-0.5">
-              {["Electronic", "Rock", "HipHop", "Pop", "R&B", "Reggaeton", "Other"].map((sub) => (
+              {["Electronic", "Rock", "Metal", "HipHop", "Pop", "R&B", "Reggaeton", "Other"].map((sub) => (
                 <button
                   key={sub}
                   type="button"
@@ -235,7 +235,7 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
   return (
     <>
       {/* =========================================================================
-          1. MOBILVY (Topplist + Bottenmeny)
+1. MOBILVY (Topplist + Bottenmeny)
           ========================================================================= */}
       <div className="block xl:hidden">
         <header
@@ -359,7 +359,7 @@ function Navbar({ currentUser, onOpenCreatePost, onOpenNotifications, unreadCoun
       </div>
 
       {/* =========================================================================
-          2. DESKTOPVY (Sidomeny till vänster)
+2. DESKTOPVY (Sidomeny till vänster)
           ========================================================================= */}
       <nav className="hidden xl:flex flex-col justify-between items-center w-34 h-screen bg-[#0D0D0E] p-4 border-r border-zinc-800 fixed top-0 left-0 z-50 font-sans">
         <div className="flex flex-col items-start w-full gap-5">

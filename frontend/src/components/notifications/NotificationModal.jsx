@@ -1,6 +1,8 @@
 import { FiX, FiBell, FiCheck } from "react-icons/fi";
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
 import api from '../../api/axios';
 import { getIosTopInsetStyle } from '../../functions/iosSafeArea';
 
@@ -8,6 +10,55 @@ function NotificationModal({ currentUser, notifications, setNotifications, unrea
 
     const navigate = useNavigate();
     const [activeFilter, setActiveFilter] = useState('all');
+
+    // Hämtar färska notiser från backend så att listan hålls ikapp efter bakgrundsläge
+    const refreshNotifications = useCallback(async () => {
+        if (!currentUser) return;
+
+        try {
+            const response = await api.get('/notifications');
+            const freshNotifications = Array.isArray(response.data)
+                ? response.data
+                : (response.data?.notifications || []);
+
+            setNotifications(freshNotifications);
+            setUnreadCount(freshNotifications.filter(n => !n.read).length);
+        } catch (err) {
+            console.log("Kunde inte uppdatera notiser vid fokus/öppning", err);
+        }
+    }, [currentUser, setNotifications, setUnreadCount]);
+
+    // Synkar notiser när modalen öppnas samt när appen återgår till förgrunden
+    useEffect(() => {
+        refreshNotifications();
+
+        const handleVisibilityChange = () => {
+            if (!Capacitor.isNativePlatform() && document.visibilityState === 'visible') {
+                refreshNotifications();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        let appStateListener = null;
+        if (Capacitor.isNativePlatform()) {
+            App.addListener('appStateChange', ({ isActive }) => {
+                if (isActive) {
+                    refreshNotifications();
+                }
+            }).then((listener) => {
+                appStateListener = listener;
+            }).catch(() => {});
+        }
+
+        // Rensar lyssnare när modalen stängs
+        return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            if (appStateListener?.remove) {
+                appStateListener.remove();
+            }
+        };
+    }, [refreshNotifications]);
 
     const filteredNotifications = notifications.filter(notif => {
         if (activeFilter === 'all') return true;

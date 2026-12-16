@@ -97,7 +97,7 @@ function CommentList({
     const remainingAllCount = Math.max(0, totalAllCount - visibleAllCount);
 
     return (
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 space-y-3 overflow-x-hidden">
             {visibleComments.map((comment) => (
                 <CommentCard
                     key={comment._id}

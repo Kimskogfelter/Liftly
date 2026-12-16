@@ -28,6 +28,8 @@ import {
 } from './functions/user/pushNavigation';
 import api from './api/axios';
 
+const NATIVE_REFRESH_TOKEN_KEY = 'liftlyNativeRefreshToken';
+
 function PushNavigationHandler({ currentUser }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -94,6 +96,7 @@ function App() {
         storedUser = JSON.parse(localStorage.getItem("currentUser"));
       } catch {
         localStorage.removeItem("currentUser");
+        localStorage.removeItem(NATIVE_REFRESH_TOKEN_KEY);
         setCurrentUser(null);
         return;
       }
@@ -110,6 +113,7 @@ function App() {
           }
         } catch {
           localStorage.removeItem("currentUser");
+          localStorage.removeItem(NATIVE_REFRESH_TOKEN_KEY);
           setCurrentUser(null);
         }
       }
