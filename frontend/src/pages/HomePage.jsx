@@ -228,7 +228,7 @@ function HomePage({ currentUser, setCurrentUser }) {
     <section
       style={
         isIOS
-          ? { paddingTop: "max(env(safe-area-inset-top), 44px)" }
+          ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 2.5rem)" }
           : undefined
       }
       className={`flex-1 max-w-2xl mx-auto pb-10 min-h-screen xl:pt-0 ${isIOS ? "" : "pt-14"
@@ -238,7 +238,7 @@ function HomePage({ currentUser, setCurrentUser }) {
       <div
         style={
           isIOS
-            ? { top: "max(env(safe-area-inset-top), 44px)" }
+            ? { top: "calc(max(env(safe-area-inset-top), 44px) + 3.5rem)" }
             : undefined
         }
         className={`sticky bg-white/95 z-30 pt-0 xl:pt-0 mb-6 xl:mb-6 border-b border-gray-100 ${isIOS ? "" : "top-14 xl:top-0 bg-white/80 backdrop-blur-md"
@@ -248,8 +248,8 @@ function HomePage({ currentUser, setCurrentUser }) {
           <button
             onClick={() => setActiveTab("posts")}
             className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "posts"
-                ? "border-gray-800 text-gray-800"
-                : "border-transparent text-gray-400 hover:text-gray-600"
+              ? "border-gray-800 text-gray-800"
+              : "border-transparent text-gray-400 hover:text-gray-600"
               }`}
           >
             All
@@ -258,8 +258,8 @@ function HomePage({ currentUser, setCurrentUser }) {
           <button
             onClick={() => setActiveTab("following")}
             className={`flex-1 py-3 text-xs font-bold transition-all border-b-2 text-center cursor-pointer ${activeTab === "following"
-                ? "border-gray-800 text-gray-800"
-                : "border-transparent text-gray-400 hover:text-gray-600"
+              ? "border-gray-800 text-gray-800"
+              : "border-transparent text-gray-400 hover:text-gray-600"
               }`}
           >
             Following
