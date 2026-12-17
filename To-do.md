@@ -6,6 +6,12 @@
 
 - [ ] fixa så appen kan lanseras hos app store och andriod för att lätt laddas ner
 
+- [ ] Bannern för aktivt pass (ActiveWorkoutBanner.jsx) – så användaren smidigt kan klicka sig tillbaka till sitt pågående pass från vilken flik som helst.
+
+- [ ] Luft mellan tabsen på Home page för iOS – synka top-padding/safe-area i Navbar, AppLayout och HomePage.
+
+- [ ] Bakåt-navigation / swipe-historik – så en swipe bakåt stegar bakåt i appens historik i stället för att kasta ut användaren.
+
 - [ ] Checklista för att stoppa skräp användare:
     - [x] Rate limiter för registrering – Stoppar överdrivna försök från samma IP-adress.
     - [x] Honeypot-fält (Steg 1) – Det enklaste och snabbaste skyddet mot standardbottar. (Rekommenderas att börja här!)
