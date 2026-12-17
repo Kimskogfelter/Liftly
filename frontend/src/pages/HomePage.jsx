@@ -284,7 +284,7 @@ function HomePage({ currentUser, setCurrentUser }) {
         <div
           style={
             isIOS
-              ? { paddingTop: "0.75rem" }
+              ? { paddingTop: "1.5rem" }
               : undefined
           }
         >
