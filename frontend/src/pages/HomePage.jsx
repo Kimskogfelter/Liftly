@@ -268,26 +268,26 @@ function HomePage({ currentUser, setCurrentUser }) {
       )}
 
       {/* FEED CONTENT */}
-      {activeTab === "following" && !currentUser ? (
-        <div className="text-center mt-10 pt-5">
-          <p className="text-gray-400 text-sm mb-2">
-            Log in to see posts from people you follow.
+      <div
+        style={
+          isIOS
+            ? { paddingTop: "3.5rem" }
+            : undefined
+        }
+      >
+        {activeTab === "following" && !currentUser ? (
+          <div className="text-center mt-10 pt-5">
+            <p className="text-gray-400 text-sm mb-2">
+              Log in to see posts from people you follow.
+            </p>
+          </div>
+        ) : activeTab === "following" &&
+          visibleFollowingPosts.length === 0 &&
+          !loadingMorePosts ? (
+          <p className="text-gray-400 text-sm text-center mt-10 pt-5">
+            No posts from users you follow yet.
           </p>
-        </div>
-      ) : activeTab === "following" &&
-        visibleFollowingPosts.length === 0 &&
-        !loadingMorePosts ? (
-        <p className="text-gray-400 text-sm text-center mt-10 pt-5">
-          No posts from users you follow yet.
-        </p>
-      ) : (
-        <div
-          style={
-            isIOS
-              ? { paddingTop: "3.5rem" }
-              : undefined
-          }
-        >
+        ) : (
           <PostFeed
             posts={visibleFeedPosts}
             currentUser={currentUser}
@@ -299,8 +299,8 @@ function HomePage({ currentUser, setCurrentUser }) {
             loadingMorePosts={loadingMorePosts}
             hasMorePosts={hasMorePosts}
           />
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
