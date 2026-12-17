@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { IoClose } from "react-icons/io5";
 import { LuDumbbell, LuTimer } from "react-icons/lu";
 import { FiRotateCcw } from "react-icons/fi";
 import api from "../api/axios";
@@ -20,22 +19,80 @@ const formatDuration = (totalSeconds = 0) => {
     return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
 
+const getTimerStorageKey = (workoutId) => `liftly_active_workout_timer_${workoutId}`;
+
+const readStoredTimer = (workoutId) => {
+    if (!workoutId) return null;
+    try {
+        const raw = localStorage.getItem(getTimerStorageKey(workoutId));
+        if (!raw) return null;
+        return JSON.parse(raw);
+    } catch {
+        return null;
+    }
+};
+
+const writeStoredTimer = (workoutId, data) => {
+    if (!workoutId) return;
+    try {
+        localStorage.setItem(getTimerStorageKey(workoutId), JSON.stringify(data));
+    } catch {
+        // Ignorera lagringsfel om storage är fullt/otillgängligt
+    }
+};
+
+const clearStoredTimer = (workoutId) => {
+    if (!workoutId) return;
+    try {
+        localStorage.removeItem(getTimerStorageKey(workoutId));
+    } catch {
+        // Ignorera lagringsfel
+    }
+};
+
+const computeElapsedSecondsFromState = (state) => {
+    if (!state) return 0;
+    const baseMs = Number(state.accumulatedMs) || 0;
+    if (state.isPaused || !state.startedAt) {
+        return Math.max(0, Math.floor(baseMs / 1000));
+    }
+    const runningMs = Math.max(0, Date.now() - Number(state.startedAt));
+    return Math.max(0, Math.floor((baseMs + runningMs) / 1000));
+};
+
 function SingleWorkoutPage({ currentUser }) {
-    const { workoutId } = useParams(); // get workout ID from URL parameters
+    const { workoutId } = useParams();
     const navigate = useNavigate();
-    const [workout, setWorkout] = useState(null); // Workout is an object -> null as initial state
+    const [workout, setWorkout] = useState(null);
     const [liveExercises, setLiveExercises] = useState([]);
     const [error, setError] = useState("");
     const [isFinishing, setIsFinishing] = useState(false);
     const [showSummaryModal, setShowSummaryModal] = useState(false);
     const [showShareModal, setShowShareModal] = useState(false);
 
-    // Passtimer i sekunder (tickar upp under aktivt pass)
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     const [isTimerPaused, setIsTimerPaused] = useState(false);
 
     const token = currentUser?.token;
     const isCardio = workout?.type === "cardio";
+
+    const syncTimerFromStorage = useCallback(() => {
+        const stored = readStoredTimer(workoutId);
+        if (!stored) {
+            const freshState = {
+                startedAt: Date.now(),
+                accumulatedMs: 0,
+                isPaused: false,
+            };
+            writeStoredTimer(workoutId, freshState);
+            setIsTimerPaused(false);
+            setElapsedSeconds(0);
+            return;
+        }
+
+        setIsTimerPaused(Boolean(stored.isPaused));
+        setElapsedSeconds(computeElapsedSecondsFromState(stored));
+    }, [workoutId]);
 
     // Function to fetch workout details from backend
     const getWorkout = async () => {
@@ -44,32 +101,106 @@ function SingleWorkoutPage({ currentUser }) {
             const fetchedWorkout = response.data.workout || response.data;
             setWorkout(fetchedWorkout);
             setLiveExercises(fetchedWorkout?.exercises || []);
-            setElapsedSeconds(0);
-            setIsTimerPaused(false);
+            syncTimerFromStorage();
         } catch (err) {
             setError("Could not fetch workout details.");
         }
     };
 
-    // Call getWorkout when component loads or when workoutId/token changes
     useEffect(() => {
         if (token && workoutId) {
             getWorkout();
         }
     }, [workoutId, token]);
 
-    // Ticka passtimer när passet är laddat och inte pausat eller i sammanfattningsvy
+    // Uppdatera tiden direkt när appen/fliken kommer tillbaka från bakgrunden
     useEffect(() => {
-        if (!workout || isTimerPaused || showSummaryModal) return;
+        if (!workout || !workoutId) return;
 
-        const interval = setInterval(() => {
-            setElapsedSeconds((prev) => prev + 1);
-        }, 1000);
+        const handleVisibilityOrFocus = () => {
+            if (document.visibilityState === "hidden") return;
+            const stored = readStoredTimer(workoutId);
+            if (stored) {
+                setIsTimerPaused(Boolean(stored.isPaused));
+                setElapsedSeconds(computeElapsedSecondsFromState(stored));
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+        window.addEventListener("focus", handleVisibilityOrFocus);
+        return () => {
+            document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+            window.removeEventListener("focus", handleVisibilityOrFocus);
+        };
+    }, [workout, workoutId]);
+
+    // Ticka visningen varje sekund baserat på verklig tidsskillnad (inte +1)
+    useEffect(() => {
+        if (!workout || !workoutId || isTimerPaused || showSummaryModal) return;
+
+        const updateFromRealTime = () => {
+            const stored = readStoredTimer(workoutId);
+            if (stored) {
+                setElapsedSeconds(computeElapsedSecondsFromState(stored));
+            } else {
+                setElapsedSeconds((prev) => prev + 1);
+            }
+        };
+
+        updateFromRealTime();
+        const interval = setInterval(updateFromRealTime, 1000);
 
         return () => clearInterval(interval);
-    }, [workout, isTimerPaused, showSummaryModal]);
+    }, [workout, workoutId, isTimerPaused, showSummaryModal]);
+
+    const setPausedState = useCallback(
+        (nextPaused) => {
+            const stored = readStoredTimer(workoutId) || {
+                startedAt: Date.now(),
+                accumulatedMs: 0,
+                isPaused: false,
+            };
+
+            if (nextPaused) {
+                const currentTotalMs = stored.isPaused
+                    ? Number(stored.accumulatedMs) || 0
+                    : (Number(stored.accumulatedMs) || 0) +
+                      Math.max(0, Date.now() - (Number(stored.startedAt) || Date.now()));
+
+                const pausedState = {
+                    startedAt: null,
+                    accumulatedMs: currentTotalMs,
+                    isPaused: true,
+                };
+                writeStoredTimer(workoutId, pausedState);
+                setIsTimerPaused(true);
+                setElapsedSeconds(Math.max(0, Math.floor(currentTotalMs / 1000)));
+            } else {
+                const baseMs = Number(stored.accumulatedMs) || 0;
+                const resumedState = {
+                    startedAt: Date.now(),
+                    accumulatedMs: baseMs,
+                    isPaused: false,
+                };
+                writeStoredTimer(workoutId, resumedState);
+                setIsTimerPaused(false);
+                setElapsedSeconds(Math.max(0, Math.floor(baseMs / 1000)));
+            }
+        },
+        [workoutId]
+    );
+
+    const handleToggleTimerPause = useCallback(() => {
+        setPausedState(!isTimerPaused);
+    }, [isTimerPaused, setPausedState]);
 
     const handleResetSessionTimer = () => {
+        const resetState = {
+            startedAt: Date.now(),
+            accumulatedMs: 0,
+            isPaused: false,
+        };
+        writeStoredTimer(workoutId, resetState);
         setElapsedSeconds(0);
         setIsTimerPaused(false);
     };
@@ -128,7 +259,7 @@ function SingleWorkoutPage({ currentUser }) {
     const handleFinishWorkout = async () => {
         setError("");
         setIsFinishing(true);
-        setIsTimerPaused(true);
+        setPausedState(true);
 
         try {
             await api.post("/workouts/finish", {
@@ -137,11 +268,12 @@ function SingleWorkoutPage({ currentUser }) {
                 duration: elapsedSeconds,
             });
 
+            clearStoredTimer(workoutId);
             setShowSummaryModal(true);
         } catch (err) {
             console.error("Error finishing workout:", err);
             setError("Could not save finished workout.");
-            setIsTimerPaused(false);
+            setPausedState(false);
         } finally {
             setIsFinishing(false);
         }
@@ -155,10 +287,8 @@ function SingleWorkoutPage({ currentUser }) {
                 </div>
             )}
 
-            {/* if workout exists execute below code */}
             {workout && (
                 <div className="mt-4 flex flex-col items-center">
-                    {/* Centrerat sidhuvud anpassat efter Strength / Cardio */}
                     <div className="w-full max-w-lg text-center pb-5 mb-6 border-b border-gray-100">
                         <div className="inline-flex items-center justify-center gap-2.5">
                             <div className="p-2 bg-black text-white rounded-xl shadow-xs shrink-0">
@@ -174,7 +304,6 @@ function SingleWorkoutPage({ currentUser }) {
                                 : `${liveExercises.length} ${liveExercises.length === 1 ? "exercise" : "exercises"} · Check off each set as you go`}
                         </p>
 
-                        {/* Kompakt passtimer-pill för styrkepass */}
                         {!isCardio && (
                             <div className="inline-flex items-center gap-2.5 mt-3 px-3.5 py-1 rounded-full bg-zinc-100 text-zinc-700 text-xs font-medium">
                                 <LuTimer size={13} className="text-zinc-500 shrink-0" />
@@ -183,7 +312,7 @@ function SingleWorkoutPage({ currentUser }) {
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => setIsTimerPaused((prev) => !prev)}
+                                    onClick={handleToggleTimerPause}
                                     className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 underline cursor-pointer py-0.5"
                                 >
                                     {isTimerPaused ? "Resume" : "Pause"}
@@ -208,7 +337,7 @@ function SingleWorkoutPage({ currentUser }) {
                             onExercisesChange={setLiveExercises}
                             sessionSeconds={elapsedSeconds}
                             isSessionPaused={isTimerPaused}
-                            onToggleSessionPause={() => setIsTimerPaused((prev) => !prev)}
+                            onToggleSessionPause={handleToggleTimerPause}
                             onResetSessionTimer={handleResetSessionTimer}
                         />
 
