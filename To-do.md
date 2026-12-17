@@ -8,7 +8,7 @@
 
 - [ ] Bannern för aktivt pass (ActiveWorkoutBanner.jsx) – så användaren smidigt kan klicka sig tillbaka till sitt pågående pass från vilken flik som helst.
 
-- [ ] Luft mellan tabsen på Home page för iOS – synka top-padding/safe-area i Navbar, AppLayout och HomePage.
+- [x] Luft mellan tabsen på Home page för iOS – synka top-padding/safe-area i Navbar, AppLayout och HomePage.
 
 - [ ] Bakåt-navigation / swipe-historik – så en swipe bakåt stegar bakåt i appens historik i stället för att kasta ut användaren.
 
