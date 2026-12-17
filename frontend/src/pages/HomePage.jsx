@@ -226,11 +226,11 @@ function HomePage({ currentUser, setCurrentUser }) {
 
   return (
     <section
-      style={
-        isIOS
-          ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 2.5rem)" }
-          : undefined
-      }
+      // style={
+      //   isIOS
+      //     ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 2.5rem)" }
+      //     : undefined
+      // }
       className={`flex-1 max-w-2xl mx-auto pb-10 min-h-screen xl:pt-0 ${isIOS ? "" : "pt-14"
         }`}
     >
