@@ -226,11 +226,7 @@ function HomePage({ currentUser, setCurrentUser }) {
 
   return (
     <section
-      // style={
-      //   isIOS
-      //     ? { paddingTop: "calc(max(env(safe-area-inset-top), 44px) + 2.5rem)" }
-      //     : undefined
-      // }
+
       className={`flex-1 max-w-2xl mx-auto pb-10 min-h-screen xl:pt-0 ${isIOS ? "" : "pt-14"
         }`}
     >
@@ -285,17 +281,25 @@ function HomePage({ currentUser, setCurrentUser }) {
           No posts from users you follow yet.
         </p>
       ) : (
-        <PostFeed
-          posts={visibleFeedPosts}
-          currentUser={currentUser}
-          setCurrentUser={setCurrentUser}
-          handleEditPost={handleEditPost}
-          handleDeletePost={handleDeletePost}
-          layout="list"
-          lastPostElementRef={lastPostElementRef}
-          loadingMorePosts={loadingMorePosts}
-          hasMorePosts={hasMorePosts}
-        />
+        <div
+          style={
+            isIOS
+              ? { paddingTop: "0.75rem" }
+              : undefined
+          }
+        >
+          <PostFeed
+            posts={visibleFeedPosts}
+            currentUser={currentUser}
+            setCurrentUser={setCurrentUser}
+            handleEditPost={handleEditPost}
+            handleDeletePost={handleDeletePost}
+            layout="list"
+            lastPostElementRef={lastPostElementRef}
+            loadingMorePosts={loadingMorePosts}
+            hasMorePosts={hasMorePosts}
+          />
+        </div>
       )}
     </section>
   );
