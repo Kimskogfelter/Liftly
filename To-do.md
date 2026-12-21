@@ -20,6 +20,8 @@
 
 - [ ] Lägg till att kan ska kunna välja kategori när man delar ett AVKLARAT gympass(session), men default är "training"
 
+- [ ] Lägg till en tredje text i `Following`-fliken (`HomePage.jsx`) för när man är inloggad men inte följer någon alls – t.ex. *"You aren't following anyone yet. Follow users to see their posts here."*
+
 - [ ] Checklista för att stoppa skräp användare:
     - [x] Rate limiter för registrering – Stoppar överdrivna försök från samma IP-adress.
     - [x] Honeypot-fält (Steg 1) – Det enklaste och snabbaste skyddet mot standardbottar. (Rekommenderas att börja här!)
