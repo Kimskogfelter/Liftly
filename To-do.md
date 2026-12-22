@@ -16,6 +16,8 @@
 
 - [ ] Lägg till att spara ett inlägg syns som notis??
 
+- [ ] Undersök möjligheten att lägga till, ta bort och ersätta övningar samt lägga till/ta bort set under ett aktivt träningspass (liknande Hevy). Ändringarna ska endast påverka det aktiva passet, inte den sparade träningsrutinen. Överväg att vid avslutat pass ge användaren möjlighet att även uppdatera originalrutinen. Utvärdera behovet utifrån feedback från betatestare
+
 - [ ] Lägg till att kan ska kunna välja kategori när man delar ett gympass(template), men default är "training"
 
 - [ ] Lägg till att kan ska kunna välja kategori när man delar ett AVKLARAT gympass(session), men default är "training"
