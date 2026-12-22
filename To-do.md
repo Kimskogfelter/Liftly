@@ -18,6 +18,10 @@
 
 - [ ] Undersök möjligheten att lägga till, ta bort och ersätta övningar samt lägga till/ta bort set under ett aktivt träningspass (liknande Hevy). Ändringarna ska endast påverka det aktiva passet, inte den sparade träningsrutinen. Överväg att vid avslutat pass ge användaren möjlighet att även uppdatera originalrutinen. Utvärdera behovet utifrån feedback från betatestare
 
+- [ ] Stöd både kommatecken och punkt som decimalavskiljare vid inmatning av vikter. Säkerställ att decimalvikter sparas och beräknas korrekt i lyftvolym och träningshistorik.
+
+- [ ] Lägg till möjlighet att bifoga en valfri låt direkt vid delning av en genomförd träningssession till flödet.
+
 - [ ] Lägg till att kan ska kunna välja kategori när man delar ett gympass(template), men default är "training"
 
 - [ ] Lägg till att kan ska kunna välja kategori när man delar ett AVKLARAT gympass(session), men default är "training"
